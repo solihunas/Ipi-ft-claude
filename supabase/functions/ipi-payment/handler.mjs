@@ -53,7 +53,7 @@ export function imageType(b) {
  return null;
 }
 // Dependency injection allows tests to exercise the exact production handler.
-export function createHandler({catalog,rpc,telegram}) {
+export function createHandler({catalog,rpc,telegram,storeReceipt}) {
  return async req => {
   const origin=req.headers.get('origin');
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',
@@ -64,7 +64,7 @@ export function createHandler({catalog,rpc,telegram}) {
   if(!ORIGINS.has(origin))return reply(403,{ok:false,message:'Asal permintaan tidak diizinkan.'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return reply(405,{ok:false,message:'Gunakan POST.'});
-  let orderId,reserved=false,attempted=false;
+  let orderId,reserved=false,attempted=false,orderSaved=false;
   try {
    if(Number(req.headers.get('content-length')||0)>MAX_FILE+16000)return reply(413,{ok:false,message:'File terlalu besar.'});
    // Enforce the limit while streaming, including requests without Content-Length.
@@ -110,16 +110,33 @@ export function createHandler({catalog,rpc,telegram}) {
    if(caption.length>1024)throw new Error('invalid');
    const out=new FormData();out.append('chat_id',chat);out.append('caption',caption);
    out.append('document',new Blob([bytes],{type}),'bukti-'+orderId+'.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[type]));
+   const extension=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[type]);
+   const receiptPath=orderId+'.'+extension;
+   await storeReceipt(receiptPath,bytes,type);
+   await rpc('ipi_shop_record_order',{p_order:{
+    order_id:orderId,product_id:String(o.pid),product_name:product.name,
+    customer_name:normalized.nama,contact:normalized.contact,note:normalized.pesan,
+    method:{...method,id:o.method},currency:method.type==='crypto'?'USDT':'IDR',
+    expected_amount:method.type==='crypto'?Math.round(product.price/12000):product.price+o.uniqueCode,
+    receipt_path:receiptPath,is_test:/^(UJI|TEST)\b/i.test(normalized.nama)
+   }});
+   orderSaved=true;
    attempted=true;
    const result=await telegram(token,out);
    if(!result.ok){
-    await rpc('ipi_shop_finish',{p_order_id:orderId,p_state:'failed'});
+    await rpc('ipi_shop_notification',{p_order_id:orderId,p_state:'failed'});
+    await rpc('ipi_shop_finish',{p_order_id:orderId,p_state:'sent'});
     reserved=false;
-    return reply(502,{ok:false,message:'Telegram belum menerima bukti. Tunggu satu menit lalu coba lagi, atau hubungi admin.'});
+    return reply(200,{ok:true,orderId,notificationDelivered:false});
    }
+   await rpc('ipi_shop_notification',{p_order_id:orderId,p_state:'sent'});
    await rpc('ipi_shop_finish',{p_order_id:orderId,p_state:'sent'});
-   return reply(200,{ok:true,orderId});
+   return reply(200,{ok:true,orderId,notificationDelivered:true});
   } catch(e) {
+   if(orderSaved){
+    try{await rpc('ipi_shop_notification',{p_order_id:orderId,p_state:'unknown'});await rpc('ipi_shop_finish',{p_order_id:orderId,p_state:'sent'});}catch{}
+    return reply(200,{ok:true,orderId,notificationDelivered:false});
+   }
    if(reserved){try{await rpc('ipi_shop_finish',{p_order_id:orderId,p_state:attempted?'unknown':'failed'});}catch{}}
    // Never return upstream errors: Telegram URLs contain the bot token.
    return reply(e?.message==='invalid'?400:503,{ok:false,message:e?.message==='invalid'?'Periksa nama, kontak, catatan (maks. 180 karakter), dan gambar bukti (JPG/PNG/WebP, maks. 5 MB).':'Pengiriman belum terkonfirmasi. Hubungi admin sebelum mengirim ulang. Pembayaran tidak perlu diulang.'});

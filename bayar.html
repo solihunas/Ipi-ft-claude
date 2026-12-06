@@ -455,6 +455,7 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
       </span>
     </button>
 
+    <p id="submitError" role="alert" aria-live="polite" hidden style="margin-top:16px;color:#b91c1c;font-size:14px;line-height:1.6"></p>
     <div class="form-footer" data-i18n="pay.footer">
       🔒 Data Anda aman. Pembayaran diverifikasi langsung oleh admin IPI Digital.
     </div>
@@ -838,6 +839,10 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   submitting=true;btn.disabled=true;
   btn.classList.add('loading');
 
+  const submitError=document.getElementById('submitError');
+  try{
+  submitError.hidden=true;
+  submitError.textContent='';
   const en=isEn();
   const nama=document.getElementById('namaInput').value.trim();
   const contact=document.getElementById('contactInput').value.trim();
@@ -857,9 +862,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
     ts:Date.now()
   };
 
-  try{
     const form=new FormData();
-    document.getElementById('submitError').hidden=true;
     form.append('order',JSON.stringify({orderId:order.orderId,pid,uniqueCode,nama,contact,pesan,method:selectedMethod.value}));
     form.append('receipt',uploadedFile,uploadedFile.name);
     const response=await fetch(window.IPI_PAYMENT.endpoint,{
@@ -871,8 +874,10 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
     sessionStorage.setItem('ipi_order',JSON.stringify({...order,receiptSent:true}));
     location.href='sukses.html';
   }catch(error){
-    document.getElementById('submitError').hidden=false;
-    showToast(error.message||(en?'Upload not confirmed. Contact admin.':'Pengiriman belum terkonfirmasi. Hubungi admin.'));
+    const message=error.message||'Pengiriman belum terkonfirmasi. Hubungi admin. Pembayaran tidak perlu diulang.';
+    submitError.textContent=message;
+    submitError.hidden=false;
+    showToast(message);
   }finally{
     submitting=false;
     btn.classList.remove('loading');

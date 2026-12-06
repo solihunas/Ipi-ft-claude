@@ -123,7 +123,7 @@ declare r ipi_payment_private.orders;begin
  insert into ipi_payment_private.order_audit(order_id,action,detail) values(p_id,p_action,jsonb_build_object('previous_status',r.payment_status,'received_amount',case when p_action='approve' then p_amount else r.received_amount end,'test',coalesce(p_test,r.is_test)));return 'ok';
 end $$;
 do $$ declare r record;begin
- for r in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in('ipi_shop_record_order','ipi_shop_notification','ipi_shop_admin_challenge','ipi_shop_admin_verify','ipi_shop_admin_session','ipi_shop_admin_logout','ipi_shop_admin_dashboard','ipi_shop_admin_order','ipi_shop_admin_update') loop
+ for r in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in('ipi_shop_reserve','ipi_shop_record_order','ipi_shop_notification','ipi_shop_admin_challenge','ipi_shop_admin_verify','ipi_shop_admin_session','ipi_shop_admin_logout','ipi_shop_admin_dashboard','ipi_shop_admin_order','ipi_shop_admin_update') loop
  execute format('revoke all on function %s from public,anon,authenticated',r.signature);
  execute format('grant execute on function %s to service_role',r.signature);
  end loop;

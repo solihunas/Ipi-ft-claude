@@ -1,6 +1,6 @@
 # Panel Penjualan IPI Digital
 
-Status: kode dan pengujian tersedia di cabang `codex/shop-sales-admin`. Belum aktif di produksi sampai langkah penerapan di bawah selesai.
+Status: database dan kedua Edge Function diaktifkan pada 7 Desember 2026. Panel tersedia di `https://ipi-digital.com/admin.html` setelah publikasi cabang website. Urutan di bawah menjadi panduan untuk penerapan berikutnya.
 
 ## Fitur
 

@@ -140,7 +140,7 @@
     dan mengirimkan produk ke kontak Anda secepatnya.
   </p>
 
-  <div class="order-card" id="orderCard">
+  <div class="order-card" id="orderCard"><div class="oc-row"><span class="oc-key">ID Pesanan</span><span class="oc-val" id="oId" style="font-size:12px;word-break:break-all"></span></div>
     <div class="oc-label" data-i18n="sukses.ringkasan">Ringkasan Pesanan</div>
     <div class="oc-row">
       <span class="oc-key" data-i18n="sukses.produk">Produk</span>
@@ -168,7 +168,7 @@
     </div>
     <div class="step-item">
       <div class="step-num">2</div>
-      <div class="step-text" data-i18n="sukses.step2">Bukti transfer sudah dikirim ke Telegram admin. Hubungi WhatsApp jika ingin menanyakan status pesanan.</div>
+      <div class="step-text" data-i18n="sukses.step2">Bukti transfer sudah tersimpan untuk diperiksa admin. Hubungi WhatsApp jika ingin menanyakan status pesanan.</div>
     </div>
     <div class="step-item">
       <div class="step-num">3</div>
@@ -196,7 +196,7 @@ window.I18N = Object.assign(window.I18N||{}, {
   'sukses.metode': {id:'Metode', en:'Method'},
   'sukses.totalTransfer': {id:'Total Transfer', en:'Total Amount'},
   'sukses.langkah': {id:'Langkah Selanjutnya', en:'Next Steps'},
-  'sukses.step2': {id:'Bukti transfer sudah dikirim ke Telegram admin. Hubungi WhatsApp jika ingin menanyakan status pesanan.', en:'Your receipt has been sent to the admin on Telegram. Contact us on WhatsApp to ask about your order.'},
+  'sukses.step2': {id:'Bukti transfer sudah tersimpan untuk diperiksa admin. Hubungi WhatsApp jika ingin menanyakan status pesanan.', en:'Your receipt has been saved for admin review. Contact us on WhatsApp to ask about your order.'},
   'sukses.step3': {id:'Admin akan memverifikasi dan mengirim produk ke kontak Anda. Biasanya <strong>dalam 1×24 jam</strong>.', en:'The admin will verify it and send the product to your contact. Usually <strong>within 24 hours</strong>.'},
   'sukses.waBtn': {id:'Hubungi Admin', en:'Contact Admin'},
   'sukses.homeBtn': {id:'← Kembali ke Beranda', en:'← Back to Home'}
@@ -209,6 +209,7 @@ else{
   const en = o.currency === 'USDT';
   const totalDisplay = o.finalPriceDisplay || ('Rp ' + (o.finalPrice||0).toLocaleString('id-ID'));
 
+  document.getElementById('oId').textContent=o.orderId;
   document.getElementById('oName').textContent = '📦 ' + o.name;
   document.getElementById('oContact').textContent = (o.nama ? o.nama + ' · ' : '') + o.contact;
   document.getElementById('oMethod').textContent = o.method + ' · ' + o.methodNumber;
@@ -236,7 +237,7 @@ else{
     '💰 Nominal: ' + totalDisplay + (o.uniqueCode ? ' (kode #' + o.uniqueCode + ')' : '') + '\n' +
     '🏦 Via: ' + o.method + ' – ' + o.methodNumber + '\n' +
     '📱 Kontak: ' + o.contact + '\n\n' +
-    'Bukti transfer sudah dikirim melalui website. Mohon informasi status pesanan. Terima kasih!'
+    'Bukti transfer sudah tersimpan melalui website. Mohon informasi status pesanan. Terima kasih!'
   );
   document.getElementById('waBtn').href = 'https://wa.me/6282220761257?text=' + msg;
 }

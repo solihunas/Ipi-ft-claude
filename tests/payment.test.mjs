@@ -7,7 +7,7 @@ const base={orderId:'12345678-1234-4123-8123-123456789abc',pid:'1',uniqueCode:12
 const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
 function harness({state='reserved',send='ok'}={}){
  let calls=[];
- const handler=createHandler({catalog,rpc:async(name,args)=>{calls.push({name,args});if(name==='ipi_shop_config')return {ipi_shop_telegram_token:'SECRET_TOKEN',ipi_shop_telegram_chat:'PRIVATE_CHAT'};if(name==='ipi_shop_reserve')return state;},telegram:async(token,form)=>{calls.push({name:'telegram',token,caption:form.get('caption'),chat:form.get('chat_id')});if(send==='timeout')throw new Error('https://telegram/SECRET_TOKEN');return {ok:send==='ok'};}});
+ const handler=createHandler({catalog,rpc:async(name,args)=>{calls.push({name,args});if(name==='ipi_shop_config')return {ipi_shop_telegram_token:'SECRET_TOKEN',ipi_shop_telegram_chat:'PRIVATE_CHAT'};if(name==='ipi_shop_reserve')return state;},storeReceipt:async(path,bytes,type)=>{calls.push({name:'storage',path,size:bytes.length,type});},telegram:async(token,form)=>{calls.push({name:'telegram',token,caption:form.get('caption'),chat:form.get('chat_id')});if(send==='timeout')throw new Error('https://telegram/SECRET_TOKEN');return {ok:send==='ok'};}});
  return {handler,calls};
 }
 function request(order=base,bytes=png,origin='https://www.ipi-digital.com'){
@@ -25,8 +25,8 @@ test('rejects invalid origin, price code, contact, product, forged images, and l
 });
 test('idempotent replay does not send again',async()=>{const h=harness({state:'sent'});assert.equal((await h.handler(request())).status,200);assert.equal(h.calls.filter(x=>x.name==='telegram').length,0);});
 test('conflict, processing, unknown and rate limits block sending',async()=>{for(const state of ['conflict','processing','unknown','limited']){const h=harness({state});const r=await h.handler(request());assert.equal(r.status,state==='limited'?429:409);assert.equal(h.calls.filter(x=>x.name==='telegram').length,0);}});
-test('Telegram rejects: never report success',async()=>{const h=harness({send:'reject'});const r=await h.handler(request());assert.equal(r.status,502);assert.equal(h.calls.at(-1).args.p_state,'failed');});
-test('timeout is uncertain, no secret in error',async()=>{const h=harness({send:'timeout'});const r=await h.handler(request());assert.equal(r.status,503);assert.equal(h.calls.at(-1).args.p_state,'unknown');assert.doesNotMatch(await r.text(),/SECRET_TOKEN/);});
+test('Telegram rejection retains the captured order and returns receipt success',async()=>{const h=harness({send:'reject'});const r=await h.handler(request());assert.equal(r.status,200);assert.equal(h.calls.at(-1).args.p_state,'sent');assert.equal(h.calls.find(x=>x.name==='ipi_shop_notification').args.p_state,'failed');assert.equal((await r.json()).notificationDelivered,false);});
+test('notification timeout preserves receipt success without exposing secrets',async()=>{const h=harness({send:'timeout'});const r=await h.handler(request());assert.equal(r.status,200);assert.equal(h.calls.at(-1).args.p_state,'sent');assert.equal(h.calls.find(x=>x.name==='ipi_shop_notification').args.p_state,'unknown');assert.doesNotMatch(await r.text(),/SECRET_TOKEN/);});
 test('reject oversized stream before parsing',async()=>{const h=harness();const r=await h.handler(new Request('https://test',{method:'POST',headers:{origin:'https://www.ipi-digital.com'},body:new Uint8Array(5*1024*1024+16001)}));assert.equal(r.status,413);assert.equal(h.calls.length,0);});
 test('browser uses relay and contains no bot token, old methods or Battle link',()=>{
  const pay=readFileSync(new URL('../bayar.html',import.meta.url),'utf8');assert.doesNotMatch(pay,/api\.telegram\.org|firebase|_buildPayOpts|form.append\('chat_id'/);assert.match(pay,/window.IPI_PAYMENT.endpoint/);

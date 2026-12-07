@@ -1,0 +1,128 @@
+(() => {
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={pending:'◷ Menunggu pemeriksaan',paid:'✓ Pembayaran disetujui',rejected:'✕ Bukti ditolak',refunded:'↩ Sudah direfund'};
+const actions={approve:'Setujui pembayaran',reject:'Tolak bukti',reopen:'Periksa ulang',deliver:'Produk sudah dikirim',undo_delivery:'Batalkan tanda pengiriman',refund:'Catat refund penuh',classify:'Ubah klasifikasi data'};
+const money=(n,c='IDR')=>c==='IDR'?'Rp '+Number(n).toLocaleString('id-ID',{maximumFractionDigits:0}):Number(n).toLocaleString('id-ID',{maximumFractionDigits:2})+' USDT';
+const date=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB':'—';
+let token=sessionStorage.getItem('ipi_shop_admin_token')||'',challenge=sessionStorage.getItem('ipi_shop_admin_challenge')||'',period='30',page=1,data=null,current=null,receiptUrl=null,loadId=0;
+const endpoint=window.IPI_PAYMENT.endpoint.replace(/\/ipi-payment$/,'/ipi-shop-admin');
+function message(id,text){$(id).textContent=text;$(id).hidden=!text;}
+function sessionScreen(inside){$('login').hidden=inside;$('workspace').hidden=!inside;}
+async function api(action,fields={},binary=false){
+ const headers={Authorization:'Bearer '+window.IPI_PAYMENT.anonKey,'Content-Type':'application/json'};
+ if(token)headers['x-admin-session']=token;
+ let response;
+ try{response=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({action,...fields}),signal:AbortSignal.timeout(45000)});}
+ catch{throw new Error('Tidak dapat terhubung ke layanan. Periksa koneksi atau gunakan jaringan lain. Jangan ulangi transfer.');}
+ if(binary&&response.ok)return response.blob();
+ const result=await response.json().catch(()=>({message:'Respons layanan tidak dapat dibaca.'}));
+ if(!response.ok||!result.ok){
+  if(response.status===401&&token){token='';sessionStorage.removeItem('ipi_shop_admin_token');sessionScreen(false);if($('detail').open)$('detail').close();}
+  throw new Error(result.message||'Permintaan belum berhasil.');
+ }
+ return result;
+}
+function range(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const start=new Date(p.year+'-'+p.month+'-'+p.day+'T00:00:00+07:00');
+ const until=new Date(+start+86400000);
+ const from=period==='all'?new Date('2020-01-01T00:00:00+07:00'):new Date(+start-(period==='today'?0:Number(period)-1)*86400000);
+ return {from:from.toISOString(),until:until.toISOString()};
+}
+async function runButton(button,task,errorId='notice'){
+ const text=button.textContent;button.disabled=true;button.textContent='Memproses…';
+ try{message(errorId,'');await task();}catch(error){message(errorId,error.message);}finally{button.disabled=false;button.textContent=text;}
+}
+function renderChart(){
+ const currency=$('chartCurrency').value,rows=data.daily.filter(x=>x.currency===currency).slice(-30);
+ if(!rows.length){$('chart').innerHTML='<p class="empty">Belum ada pembayaran disetujui pada periode ini.</p>';return;}
+ const max=Math.max(...rows.map(x=>Number(x.amount)),1);
+ $('chart').innerHTML=rows.map(x=>'<div class="bar-group"><div class="bar" style="height:'+Math.max(2,Math.round(Number(x.amount)/max*155))+'px" role="img" aria-label="'+esc(x.day+': '+money(x.amount,currency))+'" title="'+esc(x.day+' · '+money(x.amount,currency))+'"></div><span class="bar-label">'+esc(x.day.slice(5))+'</span></div>').join('');
+}
+function render(){
+ const s=data.summary;
+ for(const c of s.currencies){
+ const id=c.currency==='IDR'?'idr':'usdt';$(id).textContent=money(c.gross,c.currency);
+ $(id+'Refund').textContent='Refund '+money(c.refunds,c.currency)+' · Setelah refund '+money(Number(c.gross)-Number(c.refunds),c.currency);
+ }
+ $('submitted').textContent=s.submitted;$('approved').textContent=s.approved+' pembayaran disetujui';
+ $('pending').textContent=s.pending;$('undelivered').textContent=s.undelivered+' belum dikirim · semua waktu';
+ $('testNotice').hidden=!$('includeTests').checked;
+ $('updated').textContent='Diperbarui '+date(new Date().toISOString())+' · '+s.test_orders+' pesanan uji dalam periode ini';
+ $('products').innerHTML=data.products.length?data.products.map(p=>'<div class="product-row"><div><strong>'+esc(p.product_name)+'</strong><span>'+Number(p.count)+' penjualan</span></div><strong class="amount">'+esc(money(p.amount,p.currency))+'</strong></div>').join(''):'<p class="empty">Belum ada penjualan terverifikasi.</p>';
+ renderChart();
+ $('orderList').innerHTML=data.orders.length?data.orders.map(o=>'<article class="order-row"><div><strong>'+esc(o.customer_name)+(o.is_test?' <span class="test-tag">[DATA UJI]</span>':'')+'</strong><small>'+esc(o.product_name)+'</small><small>'+esc(date(o.submitted_at))+' · #'+esc(o.order_id.slice(0,8))+'</small></div><div class="contact-cell"><strong>'+esc(o.contact)+'</strong><small>'+esc(o.method.name)+'</small></div><div class="status-cell"><strong>'+esc(money(o.expected_amount,o.currency))+'</strong><span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.payment_status==='paid'?'<small>'+(o.delivered_at?'✓ Produk sudah dikirim':'◷ Produk belum dikirim')+'</small>':'')+(o.notification_status!=='sent'?'<small>Telegram: '+esc(o.notification_status)+'</small>':'')+'</div><button class="order-button" data-order="'+esc(o.order_id)+'">Detail →</button></article>').join(''):'<p class="empty">Tidak ada pesanan sesuai filter. Pesanan baru akan tampil setelah bukti tersimpan.</p>';
+ $('pageInfo').textContent='Halaman '+page+' · '+data.total+' pesanan';
+ $('prev').disabled=page<=1;$('next').disabled=page*data.page_size>=data.total;
+}
+async function load(){
+ const id=++loadId;message('notice','');
+ const result=await api('dashboard',{...range(),status:$('status').value,search:$('search').value.trim(),tests:$('includeTests').checked,page});
+ if(id!==loadId||!token)return;data=result;sessionScreen(true);render();
+}
+async function openOrder(id){
+ message('detailError','');const result=await api('order',{id});current=result.order;
+ if(receiptUrl){URL.revokeObjectURL(receiptUrl);receiptUrl=null;}
+ const o=current; $('detailTitle').textContent=o.product_name;
+ $('detailBody').innerHTML='<span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.is_test?' <span class="badge">DATA UJI</span>':'')+
+ '<dl class="detail-grid"><dt>ID pesanan</dt><dd>'+esc(o.order_id)+'</dd><dt>Pelanggan</dt><dd>'+esc(o.customer_name)+'</dd><dt>Kontak</dt><dd>'+esc(o.contact)+'</dd><dt>Nominal tagihan</dt><dd>'+esc(money(o.expected_amount,o.currency))+'</dd><dt>Diterima</dt><dd>'+(o.received_amount?esc(money(o.received_amount,o.currency)):'Belum diverifikasi')+'</dd><dt>Metode</dt><dd>'+esc(o.method.name+' '+o.method.number+' · '+o.method.holder)+'</dd><dt>Bukti masuk</dt><dd>'+esc(date(o.submitted_at))+'</dd><dt>Disetujui</dt><dd>'+esc(date(o.verified_at))+'</dd><dt>Produk dikirim</dt><dd>'+esc(date(o.delivered_at))+'</dd><dt>Refund dicatat</dt><dd>'+esc(date(o.refunded_at))+'</dd><dt>Notifikasi Telegram</dt><dd>'+esc(o.notification_status)+'</dd></dl>'+
+ (o.note?'<p class="detail-note">'+esc(o.note)+'</p>':'')+
+ '<button id="viewReceipt">Lihat bukti pembayaran</button><div id="receiptContainer"></div>'+
+ (o.payment_status==='pending'?'<div class="amount-input"><label for="receivedAmount">Nominal yang benar-benar sudah diterima ('+esc(o.currency)+')</label><input type="number" id="receivedAmount" min="0.01" max="999999999999" step="'+(o.currency==='IDR'?'1':'0.01')+'" value="'+Number(o.expected_amount)+'"></div>':'')+
+ '<div class="admin-actions">'+(o.payment_status==='pending'?'<button class="primary" data-change="approve">✓ Setujui pembayaran</button><button data-change="reject">✕ Tolak bukti</button>':'')+
+ (o.payment_status==='rejected'?'<button data-change="reopen">Periksa ulang</button>':'')+
+ (o.payment_status==='paid'?'<button class="primary" data-change="'+(o.delivered_at?'undo_delivery':'deliver')+'">'+(o.delivered_at?'Batalkan tanda pengiriman':'✓ Produk sudah dikirim')+'</button><button data-change="refund">Catat refund penuh</button>':'')+
+ '<button data-change="classify">'+(o.is_test?'Ubah menjadi data nyata':'Tandai sebagai data uji')+'</button></div>'+
+ '<p class="fine">Persetujuan dilakukan setelah memeriksa dana masuk. Pencatatan pengiriman dan refund di panel tidak mengirim produk atau mentransfer uang secara otomatis.</p>'+
+ '<div class="audit"><h2>Riwayat perubahan</h2>'+(result.audit.length?result.audit.map(a=>'<p>'+esc(date(a.at))+' · '+esc(actions[a.action]||a.action)+'</p>').join(''):'<p>Belum ada perubahan oleh admin.</p>')+'</div>';
+ if(!$('detail').open)$('detail').showModal();
+}
+function confirmChange(title,text){
+ $('confirmTitle').textContent=title;$('confirmText').textContent=text;
+ return new Promise(resolve=>{$('confirmation').addEventListener('close',()=>resolve($('confirmation').returnValue==='confirm'),{once:true});$('confirmation').showModal();});
+}
+$('requestCode').addEventListener('click',e=>runButton(e.currentTarget,async()=>{
+ const result=await api('login_request');challenge=result.challenge;sessionStorage.setItem('ipi_shop_admin_challenge',challenge);
+ $('codeForm').hidden=false;$('code').focus();message('loginError','');
+},'loginError'));
+$('codeForm').addEventListener('submit',e=>{e.preventDefault();runButton(e.submitter,async()=>{
+ const result=await api('login_verify',{challenge,code:$('code').value.trim()});
+ token=result.token;sessionStorage.setItem('ipi_shop_admin_token',token);sessionStorage.removeItem('ipi_shop_admin_challenge');$('code').value='';sessionScreen(true);await load();
+},'loginError');});
+$('logout').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await api('logout');token='';sessionStorage.removeItem('ipi_shop_admin_token');data=null;current=null;loadId++;sessionScreen(false);}));
+$('refresh').addEventListener('click',e=>runButton(e.currentTarget,load));
+document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;page=1;document.querySelectorAll('[data-period]').forEach(x=>x.classList.toggle('selected',x===b));load().catch(e=>message('notice',e.message));}));
+$('filters').addEventListener('submit',e=>{e.preventDefault();page=1;runButton(e.submitter,load);});
+$('includeTests').addEventListener('change',()=>{page=1;load().catch(e=>message('notice',e.message));});
+$('chartCurrency').addEventListener('change',()=>{if(data)renderChart();});
+$('prev').addEventListener('click',()=>{if(page>1){page--;load().catch(e=>message('notice',e.message));}});
+$('next').addEventListener('click',()=>{page++;load().catch(e=>message('notice',e.message));});
+$('orderList').addEventListener('click',e=>{const b=e.target.closest('[data-order]');if(b)runButton(b,()=>openOrder(b.dataset.order));});
+$('closeDetail').addEventListener('click',()=>$('detail').close());
+$('detail').addEventListener('close',()=>{if(receiptUrl){URL.revokeObjectURL(receiptUrl);receiptUrl=null;}});
+$('detailBody').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='viewReceipt')return runButton(b,async()=>{
+ const blob=await api('receipt',{id:current.order_id},true);
+ if(receiptUrl)URL.revokeObjectURL(receiptUrl);receiptUrl=URL.createObjectURL(blob);
+ const img=document.createElement('img');img.className='receipt-image';img.src=receiptUrl;img.alt='Bukti pembayaran pesanan '+current.order_id;$('receiptContainer').replaceChildren(img);
+ },'detailError');
+ if(!b.dataset.change)return;
+ const change=b.dataset.change,o=current,amount=change==='approve'?Number($('receivedAmount').value):null;
+ if(change==='approve'&&(!Number.isFinite(amount)||amount<=0))return message('detailError','Masukkan nominal yang benar-benar diterima.');
+ const wording=change==='approve'?'Saya sudah memeriksa dana masuk sebesar '+money(amount,o.currency)+'. Pesanan ini akan dihitung sebagai penjualan.':change==='refund'?'Catat bahwa seluruh dana '+money(o.received_amount,o.currency)+' sudah kamu kembalikan. Panel hanya mencatat; tidak melakukan transfer.':change==='classify'?'Pesanan akan '+(o.is_test?'dihitung dalam':'dikecualikan dari')+' statistik penjualan nyata.':'Simpan perubahan status: '+actions[change]+'?';
+ if(!await confirmChange(actions[change],wording))return;
+ runButton(b,async()=>{await api('update',{id:o.order_id,version:o.version,change,amount,test:!o.is_test});await openOrder(o.order_id);await load();},'detailError');
+});
+$('export').addEventListener('click',()=>{
+ if(!data)return;
+ const cell=value=>{let v=String(value??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+ const rows=[['ID','Waktu masuk WIB','Produk','Nama','Kontak','Mata uang','Tagihan','Diterima','Status','Produk dikirim','Data uji'],...data.orders.map(o=>[o.order_id,date(o.submitted_at),o.product_name,o.customer_name,o.contact,o.currency,o.expected_amount,o.received_amount,o.payment_status,date(o.delivered_at),o.is_test?'Ya':'Tidak'])];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='IPI-Pesanan-halaman-'+page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('codeForm').hidden=!challenge;
+if(token){sessionScreen(true);load().catch(e=>message(token?'notice':'loginError',e.message));}else sessionScreen(false);
+})();

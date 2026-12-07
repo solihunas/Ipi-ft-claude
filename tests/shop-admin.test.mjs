@@ -18,7 +18,7 @@ function harness(overrides={}){
 }
 const req=(body,session=token,origin='https://ipi-digital.com')=>new Request('https://api.example',{method:'POST',headers:{origin,...(session?{'x-admin-session':session}:{})},body:JSON.stringify(body)});
 test('anonymous callers cannot read admin data or private receipts',async()=>{
- for(const action of ['dashboard','order','receipt','update','logout']){
+ for(const action of ['dashboard','analytics','order','receipt','update','logout']){
  const h=harness();assert.equal((await h.handler(req({action,id},''))).status,401);assert.equal(h.calls.length,0);
  }
 });
@@ -64,8 +64,8 @@ test('receipt is streamed only after session and order authorization',async()=>{
  assert.deepEqual(h.calls.map(x=>x.name),['ipi_shop_admin_session','ipi_shop_admin_order']);assert.equal(r.headers.get('Cache-Control'),'no-store');
 });
 test('admin frontend and every inline website script parse',()=>{
- for(const path of ['admin.js'])new vm.Script(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
- for(const path of ['admin.html','bayar.html','sukses.html']){
+ for(const path of ['admin.js','site.js'])new vm.Script(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
+ for(const path of ['admin.html','index.html','produk.html','bayar.html','sukses.html']){
  const html=readFileSync(new URL('../'+path,import.meta.url),'utf8');
  for(const match of html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
  }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Detail Produk — IPI Digital</title>
   <meta name="description" content="Detail produk digital IPI Digital: EA MT5, Indikator TradingView XAU, Prompt AI, dan paket Data Training AI untuk trading. Lengkap dengan fitur, harga, dan cara order.">
-  <meta name="theme-color" content="#06020f">
+  <meta name="theme-color" content="#7138c9">
   <link rel="icon" href="logo.webp" type="image/webp">
 
   <!-- Kartu pratinjau saat link dibagikan di Telegram / WhatsApp / X -->
@@ -22,308 +22,11 @@
   <meta name="twitter:description" content="EA MT5, Indikator TradingView XAU, Prompt AI, dan paket Data Training AI untuk trading. Lihat fitur lengkap, harga, dan cara order.">
   <meta name="twitter:image" content="https://ipi-digital.com/og-image.jpg">
 
-  <link rel="stylesheet" href="style.css">
-<style>
-.pd-back {
-  display: inline-flex; align-items: center; gap: 7px;
-  color: #ffffff; font-size: 13px; text-decoration: none;
-  transition: color .2s; padding-top: 88px;
-  max-width: 740px; margin: 0 auto; padding-left: 20px;
-}
-.pd-back:hover { color: #a855f7; }
-.pd-wrap { max-width: 740px; margin: 0 auto; padding: 20px 20px 120px; }
+  <link rel="stylesheet" href="style.css?v=lite1">
 
-.pd-hero {
-  background: rgba(10,5,25,.85);
-  border: 1px solid rgba(147,51,234,.18);
-  border-radius: 16px; padding: 24px; margin-bottom: 20px;
-  position: relative; overflow: hidden;
-  display: flex; gap: 22px; align-items: flex-start;
-}
-.pd-hero::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(168,85,247,.55), transparent);
-}
-.pd-icon {
-  width: 60px; height: 60px; flex-shrink: 0;
-  border: 1px solid rgba(147,51,234,.22);
-  border-radius: 14px;
-  overflow: hidden;
-  position: relative; z-index: 1;
-}
-.pd-hero-body { flex: 1; min-width: 0; position: relative; z-index: 1; }
-
-/* ===== ULTRA PREMIUM product treatment (Autotrade N8N) ===== */
-.pd-hero-premium {
-  background: linear-gradient(160deg, rgba(28,18,2,.95), rgba(10,5,25,.96) 65%);
-  border-color: transparent;
-}
-.pd-hero-premium::before {
-  content: '';
-  position: absolute; inset: 0; border-radius: 16px; padding: 1.5px;
-  background: conic-gradient(from 0deg, #fbbf24, #f59e0b, #fde68a, #a855f7, #ec4899, #fbbf24);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: pd-gold-ring-spin 5s linear infinite;
-  z-index: 0; pointer-events: none;
-}
-@keyframes pd-gold-ring-spin { to { transform: rotate(360deg); } }
-.pd-premium-sparkles {
-  position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background-image:
-    radial-gradient(1.5px 1.5px at 18% 28%, rgba(251,191,36,.9), transparent),
-    radial-gradient(1.5px 1.5px at 68% 18%, rgba(251,191,36,.7), transparent),
-    radial-gradient(2px 2px at 42% 68%, rgba(251,191,36,.8), transparent),
-    radial-gradient(1.5px 1.5px at 88% 55%, rgba(251,191,36,.6), transparent),
-    radial-gradient(1.5px 1.5px at 55% 40%, rgba(251,191,36,.7), transparent),
-    radial-gradient(2px 2px at 12% 78%, rgba(251,191,36,.5), transparent),
-    radial-gradient(1.5px 1.5px at 78% 85%, rgba(251,191,36,.6), transparent);
-  animation: pd-sparkle-twinkle 3s ease-in-out infinite;
-}
-@keyframes pd-sparkle-twinkle {
-  0%, 100% { opacity: .45; }
-  50% { opacity: 1; }
-}
-.pd-icon-premium { border-color: rgba(251,191,36,.55); box-shadow: 0 0 20px rgba(251,191,36,.35); }
-.pd-price-pill-gold {
-  background: linear-gradient(135deg, rgba(251,191,36,.14), rgba(245,158,11,.06));
-  border-color: rgba(251,191,36,.4);
-  box-shadow: 0 0 24px rgba(251,191,36,.18);
-}
-.pd-price-val-gold {
-  background: linear-gradient(100deg, #fde68a, #fbbf24, #f59e0b, #fde68a);
-  background-size: 200% auto;
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-  animation: pd-gold-shimmer 2.5s linear infinite;
-}
-@keyframes pd-gold-shimmer {
-  0% { background-position: 0% center; }
-  100% { background-position: 200% center; }
-}
-.pd-name { font-size: clamp(17px,3.5vw,22px); font-weight: 800; color: #ffffff; line-height: 1.3; margin-bottom: 8px; }
-.pd-tagline { font-size: 14px; color: #ffffff; line-height: 1.6; margin-bottom: 14px; }
-.pd-price-pill {
-  display: inline-flex; align-items: center; gap: 12px;
-  background: rgba(168,85,247,.08); border: 1px solid rgba(168,85,247,.22);
-  border-radius: 10px; padding: 10px 18px;
-}
-.pd-price-lbl { font-size: 10px; color: #ffffff; text-transform: uppercase; letter-spacing: .1em; }
-.pd-price-val { font-size: 22px; font-weight: 800; color: #a855f7; }
-
-/* Recurring 48h promo pricing (Doktrin AI Signaler + Sniper Claude) */
-.pd-price-pill-promo {
-  border-color: rgba(236,72,153,.4);
-  background: linear-gradient(135deg, rgba(236,72,153,.1), rgba(249,115,22,.08));
-  box-shadow: 0 0 22px rgba(236,72,153,.15);
-  position: relative;
-}
-.pd-price-old { font-size: 13px; color: #96a6bd; text-decoration: line-through; margin-bottom: 1px; }
-.pd-promo-badge {
-  background: linear-gradient(135deg,#ec4899,#f97316);
-  color: #ffffff; font-size: 12px; font-weight: 800;
-  border-radius: 20px; padding: 4px 12px; letter-spacing: .02em;
-  box-shadow: 0 0 14px rgba(236,72,153,.5);
-  animation: promo-pulse 1.6s ease-in-out infinite;
-}
-@keyframes promo-pulse {
-  0%,100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
-}
-.pd-promo-strip {
-  background: linear-gradient(135deg, rgba(236,72,153,.1), rgba(249,115,22,.06));
-  border: 1.5px solid rgba(236,72,153,.35);
-  border-radius: 12px; padding: 12px 16px; margin-bottom: 16px;
-  box-shadow: 0 0 20px rgba(236,72,153,.1);
-}
-.pd-promo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.pd-promo-lbl { font-size: 11px; color: #ffffff; text-transform: uppercase; letter-spacing: .08em; }
-.pd-promo-count {
-  font-family: 'Courier New', monospace; font-size: 19px; font-weight: 800;
-  color: #f9a8d4; letter-spacing: .04em;
-  text-shadow: 0 0 12px rgba(236,72,153,.6);
-}
-
-.pd-sec { margin-bottom: 16px; }
-.pd-sec-ttl {
-  font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-  color: #a855f7; margin-bottom: 11px; display: flex; align-items: center; gap: 8px;
-}
-.pd-sec-ttl::before { content: ''; width: 14px; height: 1px; background: #a855f7; flex-shrink: 0; }
-
-.pd-about {
-  font-size: 14px; color: #ffffff; line-height: 1.65;
-  background: rgba(147,51,234,.04); border: 1px solid rgba(147,51,234,.08);
-  border-radius: 10px; padding: 16px 20px;
-}
-
-.pd-feat { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.pd-feat li {
-  display: flex; align-items: flex-start; gap: 12px;
-  font-size: 14px; color: #ffffff; line-height: 1.5;
-  padding: 10px 14px; background: rgba(10,5,25,.6);
-  border: 1px solid rgba(147,51,234,.08); border-radius: 8px;
-}
-.pd-feat-check {
-  width: 20px; height: 20px; border-radius: 50%;
-  background: rgba(168,85,247,.12); border: 1px solid rgba(168,85,247,.25);
-  display: flex; align-items: center; justify-content: center;
-  color: #a855f7; font-size: 11px; font-weight: 700;
-  flex-shrink: 0; margin-top: 1px;
-}
-
-.pd-includes { display: flex; flex-direction: column; gap: 7px; }
-.pd-inc {
-  display: flex; align-items: center; gap: 12px;
-  font-size: 13px; color: #ffffff; padding: 10px 14px;
-  background: rgba(6,182,212,.04); border: 1px solid rgba(6,182,212,.1); border-radius: 8px;
-}
-.pd-inc-icon { font-size: 16px; flex-shrink: 0; }
-
-.pd-steps { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.pd-steps li {
-  display: flex; align-items: flex-start; gap: 12px;
-  font-size: 14px; color: #ffffff; line-height: 1.5;
-  padding: 10px 14px; background: rgba(10,5,25,.55);
-  border: 1px solid rgba(147,51,234,.12); border-radius: 10px;
-}
-.pd-step-num {
-  width: 22px; height: 22px; border-radius: 50%;
-  background: rgba(168,85,247,.15); border: 1px solid rgba(168,85,247,.3);
-  display: flex; align-items: center; justify-content: center;
-  color: #c084fc; font-size: 12px; font-weight: 700;
-  flex-shrink: 0; margin-top: 1px;
-}
-.pd-order-card {
-  background: linear-gradient(180deg, rgba(10,5,25,.9), rgba(10,5,25,.72));
-  border: 1px solid rgba(147,51,234,.16);
-  border-radius: 14px;
-  padding: 18px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.22);
-}
-.pd-order-card p {
-  font-size: 14px;
-  color: #ffffff;
-  line-height: 1.6;
-  margin-bottom: 13px;
-}
-.pd-order-delivery {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: rgba(6,182,212,.05);
-  border: 1px solid rgba(6,182,212,.14);
-  font-size: 13px;
-  color: #e2f7ff;
-  line-height: 1.6;
-}
-
-.pd-note {
-  background: rgba(245,158,11,.05); border: 1px solid rgba(245,158,11,.15);
-  border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
-  font-size: 13px; color: #fef3c7; line-height: 1.55;
-  display: flex; gap: 10px;
-}
-
-/* Coming-soon warning box */
-.pd-warn-box {
-  background: rgba(245,158,11,.1); border: 1.5px solid rgba(245,158,11,.4);
-  border-radius: 14px; padding: 16px; margin-bottom: 16px;
-  box-shadow: 0 0 24px rgba(245,158,11,.08);
-}
-.pd-warn-ttl {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 14px; font-weight: 800; color: #f59e0b;
-  text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
-}
-.pd-warn-box p { font-size: 13.5px; color: #fef3c7; line-height: 1.6; margin-bottom: 8px; }
-.pd-warn-box p:last-child { margin-bottom: 0; font-weight: 700; }
-.pd-warn-list { list-style: none; display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
-.pd-warn-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: #fef3c7; line-height: 1.6; font-weight: 600; }
-
-/* Pre-order info box — same shape as the warning box, purple accent instead of amber */
-.pd-pre-box {
-  background: rgba(147,51,234,.08); border-color: rgba(168,85,247,.4);
-  box-shadow: 0 0 24px rgba(147,51,234,.08);
-}
-.pd-pre-box .pd-warn-ttl { color: #c084fc; }
-.pd-pre-box p { color: #e9d5ff; font-weight: 400; }
-.pd-warn-list li.no { color: #fecaca; }
-
-/* "Yang Anda Dapatkan" cards (coming-soon layout) */
-.pd-get-list { display: flex; flex-direction: column; gap: 10px; }
-.pd-get-card {
-  display: flex; gap: 14px; align-items: flex-start;
-  padding: 14px; background: rgba(10,5,25,.6);
-  border: 1px solid rgba(147,51,234,.12); border-radius: 10px;
-}
-.pd-get-num {
-  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-  background: rgba(168,85,247,.15); border: 1px solid rgba(168,85,247,.3);
-  color: #c084fc; font-size: 12px; font-weight: 800;
-  display: flex; align-items: center; justify-content: center; margin-top: 1px;
-}
-.pd-get-card h4 { font-size: 14.5px; font-weight: 700; color: #ffffff; margin-bottom: 5px; }
-.pd-get-card p { font-size: 13px; color: #ffffff; line-height: 1.6; margin: 0; }
-
-/* "Yang Perlu Diketahui" — transparansi, selalu terlihat (bukan accordion) */
-.pd-know-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.pd-know-list li {
-  display: flex; align-items: flex-start; gap: 12px;
-  font-size: 13.5px; color: #ffffff; font-weight: 600; line-height: 1.55;
-  padding: 11px 14px; background: rgba(239,68,68,.05);
-  border: 1px solid rgba(239,68,68,.18); border-radius: 8px;
-}
-.pd-know-icon { color: #f87171; font-size: 14px; flex-shrink: 0; margin-top: 1px; }
-
-/* Coming-soon bottom CTA */
-.pd-soon-cta {
-  text-align: center; background: rgba(245,158,11,.06);
-  border: 1px solid rgba(245,158,11,.25); border-radius: 14px;
-  padding: 22px 18px;
-}
-.pd-soon-cta p { font-size: 13px; color: #ffffff; margin-top: 11px; }
-.pd-soon-cta a.pd-contact-link { color: #f59e0b; font-weight: 600; }
-
-/* Multi-variant product cards */
-.pd-variant-list { display: flex; flex-direction: column; gap: 12px; }
-.pd-variant-card {
-  background: linear-gradient(180deg, rgba(10,5,25,.9), rgba(10,5,25,.72));
-  border: 1px solid rgba(147,51,234,.16);
-  border-radius: 14px; padding: 16px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.22);
-}
-.pd-variant-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.pd-variant-tag {
-  display: inline-block; margin-top: 6px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-  color: #fca5a5; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25);
-  border-radius: 6px; padding: 3px 8px;
-}
-.pd-variant-price { font-size: 19px; font-weight: 800; color: #a855f7; white-space: nowrap; }
-.pd-variant-bonus {
-  margin-top: 11px; font-size: 12.5px; font-weight: 700; color: #fed7aa;
-  background: linear-gradient(135deg, rgba(236,72,153,.1), rgba(249,115,22,.08));
-  border: 1px solid rgba(249,115,22,.3); border-radius: 8px; padding: 8px 12px;
-}
-.pd-variant-bonus-sep { color: #96a6bd; font-weight: 400; margin: 0 2px; }
-.pd-variant-bonus #pdPromoCountdown {
-  font-family: 'Courier New', monospace; font-weight: 800; color: #f9a8d4;
-}
-
-/* Sticky CTA bar */
-.pd-cta-bar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
-  background: rgba(6,2,15,.95); backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(147,51,234,.15);
-  padding: 14px 20px; display: flex; align-items: center;
-  justify-content: space-between; gap: 16px;
-}
-.pd-cta-info .lbl { font-size: 10px; color: #ffffff; text-transform: uppercase; letter-spacing: .08em; }
-.pd-cta-info .val { font-size: 18px; font-weight: 800; color: #a855f7; line-height: 1.2; }
-.pd-cta-bar .btn { white-space: nowrap; flex-shrink: 0; }
-</style>
+<link rel="stylesheet" href="lite.css?v=lite1">
 </head>
-<body>
+<body data-page="product">
 
 <nav class="navbar">
   <a href="index.html" class="logo-wrap">
@@ -340,7 +43,7 @@
     <a href="index.html#produk" data-i18n="nav.produk">Produk</a>
     <a href="index.html#challenge" data-i18n="nav.challenge">Challenge</a>
     <a href="index.html#faq" data-i18n="nav.faq">FAQ</a>
-    <a href="https://t.me/+HR5R4Z1QCDc5Mzc1" target="_blank" class="nav-cta" data-i18n="nav.cta">Pantau Challenge</a>
+    <a href="https://t.me/+HR5R4Z1QCDc5Mzc1" target="_blank" class="nav-cta" data-i18n="nav.cta" rel="noopener noreferrer">Pantau Challenge</a>
   </div>
   <button class="hamburger" onclick="toggleMenu()" aria-label="Menu"><span></span><span></span><span></span></button>
 </nav>
@@ -349,7 +52,7 @@
   <a href="index.html#produk" onclick="closeMenu()" data-i18n="nav.produk">Produk</a>
   <a href="index.html#challenge" onclick="closeMenu()" data-i18n="nav.challenge">Challenge</a>
   <a href="index.html#faq" onclick="closeMenu()" data-i18n="nav.faq">FAQ</a>
-  <a href="https://t.me/+HR5R4Z1QCDc5Mzc1" target="_blank" class="nav-cta" onclick="closeMenu()" data-i18n="nav.cta">Pantau Challenge</a>
+  <a href="https://t.me/+HR5R4Z1QCDc5Mzc1" target="_blank" class="nav-cta" onclick="closeMenu()" data-i18n="nav.cta" rel="noopener noreferrer">Pantau Challenge</a>
 </div>
 
 <div style="max-width:740px;margin:0 auto;padding:88px 20px 0">
@@ -528,32 +231,9 @@ const PRODUCTS = {
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
-// Shared recurring 48h promo cycle — powers the 3 flash-sale slides on the homepage
-// (EA Breakout VPS bonus, Doktrin -10%, Sniper -10%) plus the discount shown here.
-// Keep PROMO_EPOCH/PROMO_CYCLE_MS in sync with index.html & bayar.html.
-const PROMO_EPOCH = new Date('2026-07-16T00:00:00+07:00').getTime();
-const PROMO_CYCLE_MS = 48*3600*1000;
-function promoCycleRemainingMs(){
-  const elapsed = (Date.now() - PROMO_EPOCH) % PROMO_CYCLE_MS;
-  return PROMO_CYCLE_MS - elapsed;
-}
-let promoTimer = null;
-function pad2(n){ return String(n).padStart(2,'0'); }
-function promoRemainingText(ms){
-  if (ms <= 0) return '00:00:00';
-  const totalSec = Math.floor(ms/1000);
-  const h = Math.floor(totalSec/3600), m = Math.floor((totalSec%3600)/60), s = totalSec%60;
-  return pad2(h)+':'+pad2(m)+':'+pad2(s);
-}
-function promoStripHtml(lang, pct, elId){
-  const lbl = lang==='en' ? `🔥 ${pct}% off — resets in` : `🔥 Diskon ${pct}% — reset dalam`;
-  return `
-    <div class="pd-promo-strip">
-      <div class="pd-promo-row">
-        <span class="pd-promo-lbl">${lbl}</span>
-        <span class="pd-promo-count" id="${elId||'pdPromoCountdown'}">--:--:--</span>
-      </div>
-    </div>`;
+// Static offer label: prices and discounts are unchanged.
+function promoStripHtml(lang,pct){
+ return '<div class="pd-promo-strip">'+(lang==='en'?'Offer: ':'Penawaran: ')+pct+'% '+(lang==='en'?'discount applied.':'diskon diterapkan.')+'</div>';
 }
 
 window.I18N = Object.assign(window.I18N||{}, {
@@ -636,7 +316,7 @@ function render(){
     </div>` : '';
   document.getElementById('pdContent').innerHTML = `
     <div class="pd-hero${p.premium ? ' pd-hero-premium' : ''}">
-      ${p.premium ? '<div class="pd-premium-sparkles"></div>' : ''}
+      
       <div class="pd-icon${p.premium ? ' pd-icon-premium' : ''}"><img src="${esc(p.img)}" alt="${esc(loc.short)}" width="60" height="60" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" style="width:100%;height:100%;object-fit:cover;display:block;"></div>
       <div class="pd-hero-body">
         ${badge}
@@ -682,17 +362,6 @@ function render(){
     <div class="pd-note"><span>💡</span><span>${loc.note}</span></div>
   `;
   document.getElementById('ctaPrice').textContent = fmtP(priceNow);
-
-  if (promoTimer) { clearInterval(promoTimer); promoTimer = null; }
-  if (promoActive) {
-    const tickPromo = () => {
-      const el = document.getElementById('pdPromoCountdown');
-      if (!el) { clearInterval(promoTimer); promoTimer = null; return; }
-      el.textContent = promoRemainingText(promoCycleRemainingMs());
-    };
-    tickPromo();
-    promoTimer = setInterval(tickPromo, 1000);
-  }
 
   const ctaBtn = document.getElementById('ctaBtn');
   ctaBtn.href = `bayar.html?id=${id}`;
@@ -764,8 +433,8 @@ function renderComingSoon(lang, loc){
     </div>
 
     <div class="pd-soon-cta">
-      <a href="${TG_CONTACT}" target="_blank" class="btn btn-gold btn-lg">${waitlistLbl}</a>
-      <p>${en?'Have questions? Contact us on ':'Ada pertanyaan? Hubungi kami di '}<a href="${TG_CONTACT}" target="_blank" class="pd-contact-link">Telegram</a>.</p>
+      <a href="${TG_CONTACT}" target="_blank" class="btn btn-gold btn-lg" rel="noopener noreferrer">${waitlistLbl}</a>
+      <p>${en?'Have questions? Contact us on ':'Ada pertanyaan? Hubungi kami di '}<a href="${TG_CONTACT}" target="_blank" class="pd-contact-link" rel="noopener noreferrer">Telegram</a>.</p>
     </div>
   `;
 
@@ -806,7 +475,7 @@ function renderVariants(lang, loc){
 
   const variantCards = variants.map(function(v){
     const bonusRibbon = v.promoBonus ? `
-      <div class="pd-variant-bonus">${esc(v.promoBonus)} <span class="pd-variant-bonus-sep">·</span> ${lang==='en'?'resets in':'reset dalam'} <span id="pdPromoCountdown">--:--:--</span></div>` : '';
+      <div class="pd-variant-bonus">${esc(v.promoBonus)}</div>` : '';
     return `
     <div class="pd-variant-card">
       <div class="pd-variant-top">
@@ -872,20 +541,12 @@ function renderVariants(lang, loc){
   ctaBtn.classList.remove('btn-gold');
   ctaBtn.classList.add('btn-primary');
 
-  if (promoTimer) { clearInterval(promoTimer); promoTimer = null; }
-  if (variants.some(function(v){ return v.promoBonus; })) {
-    const tickPromo = () => {
-      const el = document.getElementById('pdPromoCountdown');
-      if (!el) { clearInterval(promoTimer); promoTimer = null; return; }
-      el.textContent = promoRemainingText(promoCycleRemainingMs());
-    };
-    tickPromo();
-    promoTimer = setInterval(tickPromo, 1000);
-  }
+
 }
 
 render();
 document.addEventListener('ipi-lang-change', render);
 </script>
+<script src="site.js?v=lite1" defer></script>
 </body>
 </html>

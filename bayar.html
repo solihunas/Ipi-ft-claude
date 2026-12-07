@@ -269,8 +269,9 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
 .submit-btn.loading .btn-spinner{display:block;}
 @keyframes spin{to{transform:rotate(360deg);}}
 </style>
+<link rel="stylesheet" href="lite.css?v=lite1">
 </head>
-<body>
+<body data-page="checkout">
 
 <!-- ── Header ── -->
 <div class="pay-header">
@@ -885,6 +886,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   }
 });
 </script>
+<script src="site.js?v=lite1" defer></script>
 </body>
 </html>
 

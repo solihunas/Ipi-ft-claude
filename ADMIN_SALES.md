@@ -47,10 +47,21 @@ Kredensial Telegram tetap dibaca dari secret Vault yang sudah ada:
 - Grafik menunjukkan maksimal 30 tanggal dengan penerimaan dalam periode, sebelum refund. Produk terlaris mengecualikan pesanan yang telah direfund.
 - Waktu yang ditampilkan mengikuti Jakarta.
 - Pesanan lama sebelum penerapan tidak direkonstruksi karena bukti dan persetujuannya belum tersimpan sebagai ledger. Fitur ini tidak membuat data penjualan palsu.
-- Tracking kunjungan/pengunjung dan laba operasional belum termasuk versi ini.
+- Laba operasional belum termasuk versi ini. Statistik kunjungan tersedia pada bagian Pengunjung & Grup.
 
 ## Pengujian
 
 Workflow `Shop admin checks` menjalankan `node --test tests/*.test.mjs` dan pengujian PostgreSQL 17 terisolasi. Tidak ada rahasia produksi atau koneksi database produksi dalam workflow.
 
 Tes mencakup penolakan akses anonim, sesi kedaluwarsa, OTP salah/terpakai, pembatasan kode, konflik pembaruan, mata uang terpisah, refund, pengecualian data uji, dan idempotensi unggahan.
+
+## Versi Lite dan statistik pengunjung
+
+- Website publik memakai tema terang, warna ungu dan logo IPI tetap sama. Tidak ada splash, starfield, glow, blur, atau timer promosi berulang. Katalog, harga, diskon, bahasa ID/EN dan alur pembayaran dipertahankan.
+- Tombol Telegram mengambang mengarah ke https://t.me/+HR5R4Z1QCDc5Mzc1, ditempatkan di atas bar pembelian pada halaman produk.
+- Jalankan `supabase/site-analytics.sql`, deploy `ipi-site-events` dengan `verify_jwt=false` (fungsi memeriksa API key publik dalam body), lalu deploy ulang `ipi-shop-admin` dengan JWT tetap aktif. Jangan menonaktifkan JWT pembayaran atau admin.
+- Pengunjung unik dihitung dari ID browser acak yang diganti setiap 30 hari. Sesi adalah tab browser. Bukan identifikasi orang yang pasti. Do Not Track, Global Privacy Control, penyimpanan yang diblokir, dan sesi admin di tab yang sama tidak dilacak.
+- View halaman dihitung setiap halaman dimuat. View grup dihitung saat tautan grup terlihat minimal 50%, maksimal sekali per grup/halaman/sesi. Klik join dicatat per grup dan posisi tombol, dengan penahan klik ganda 2 detik. Ini bukan jumlah anggota baru atau pembaca di Telegram.
+- Detail analitik ditampilkan dalam jendela 90 hari; event lebih lama dibersihkan saat batch baru masuk. Periode Semua untuk analitik berarti maksimal 90 hari, berbeda dengan ledger penjualan. Data sebelum aktivasi tidak direkonstruksi.
+- Hanya hostname sumber kunjungan, hash ID browser/sesi/IP, halaman yang diizinkan dan event tombol yang disimpan. Tidak ada IP mentah, URL lengkap, isi formulir atau kontak pelanggan. Hash memakai salt server. Data detail dan RPC dibatasi service_role; statistik hanya melalui sesi admin yang diverifikasi.
+- Pengiriman analitik tidak menahan tautan atau formulir. Angka bisa kurang dari kunjungan nyata saat jaringan gagal, pemblokir aktif atau batas 120 event per IP per 10 menit tercapai. Key publik dan origin bukan perlindungan terhadap pemalsuan event; statistik ini perkiraan, bukan pencatatan keuangan.

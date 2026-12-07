@@ -35,6 +35,22 @@ async function runButton(button,task,errorId='notice'){
  const text=button.textContent;button.disabled=true;button.textContent='Memproses…';
  try{message(errorId,'');await task();}catch(error){message(errorId,error.message);}finally{button.disabled=false;button.textContent=text;}
 }
+
+function renderTraffic(a){
+ const total=a.totals;
+ $('trafficVisitors').textContent=total.visitors;$('trafficViews').textContent=total.views;$('trafficSessions').textContent=total.sessions;$('trafficClicks').textContent=total.group_clicks;
+ const groups={challenge:'Challenge & Prompt Gratis',signaler:'Free AI Signaler'};
+ const places={floating:'Tombol mengambang',navigation:'Navigasi',hero:'Bagian pembuka',community:'Kartu komunitas',footer:'Footer',other:'Tautan lainnya'};
+ const names={'1':'Prompt AI Neurobro','2':'Data & Doktrin AI','3':'Claude Sniper Entry','4':'EA MT5','4a':'EA Martingale','4b':'EA Breakout','5':'Indikator TradingView XAU','6':'Autotrade N8N'};
+ function pageName(key){if(key==='home')return 'Beranda';if(key==='success')return 'Bukti tersimpan';const [type,id]=key.split('-');return (type==='product'?'Produk · ':'Pembayaran · ')+(names[id]||id);}
+ const empty='<p class="empty">Belum ada data pada periode ini.</p>';
+ const row=(title,detail,value)=>'<div class="product-row"><div><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div><strong class="amount">'+esc(value)+'</strong></div>';
+ $('trafficGroups').innerHTML=Object.keys(groups).map(key=>{const g=a.groups.find(x=>x.group_id===key)||{views:0,clicks:0,unique_clickers:0};return row(groups[key],g.views+' tampilan · '+g.unique_clickers+' browser mengklik',g.clicks+' klik');}).join('');
+ $('trafficPages').innerHTML=a.pages.length?a.pages.map(x=>row(pageName(x.page),x.visitors+' browser',x.views+' view')).join(''):empty;
+ $('trafficSources').innerHTML=a.sources.length?a.sources.map(x=>row(x.source==='direct'?'Langsung / tidak diketahui':x.source,x.visitors+' browser',x.views+' view')).join(''):empty;
+ $('trafficPlacements').innerHTML=a.placements.length?a.placements.map(x=>row(places[x.placement]||'Lainnya',groups[x.group_id]||x.group_id,x.clicks+' klik')).join(''):empty;
+}
+
 function renderChart(){
  const currency=$('chartCurrency').value,rows=data.daily.filter(x=>x.currency===currency).slice(-30);
  if(!rows.length){$('chart').innerHTML='<p class="empty">Belum ada pembayaran disetujui pada periode ini.</p>';return;}
@@ -61,6 +77,7 @@ async function load(){
  const id=++loadId;message('notice','');
  const result=await api('dashboard',{...range(),status:$('status').value,search:$('search').value.trim(),tests:$('includeTests').checked,page});
  if(id!==loadId||!token)return;data=result;sessionScreen(true);render();
+ try{const traffic=await api('analytics',range());if(id===loadId&&token){renderTraffic(traffic.analytics);message('trafficError','');}}catch(error){if(id===loadId&&token)message('trafficError',error.message);}
 }
 async function openOrder(id){
  message('detailError','');const result=await api('order',{id});current=result.order;

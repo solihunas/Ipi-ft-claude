@@ -29,6 +29,11 @@ export function createAdminHandler({rpc,sendCode,receipt}){
  const token=req.headers.get('x-admin-session')||'';
  if(!/^[a-f0-9]{64}$/.test(token)||!await rpc('ipi_shop_admin_session',{p_hash:await sha(token)}))return reply(401,{ok:false,message:'Sesi berakhir. Silakan masuk kembali.'});
  if(b.action==='logout'){await rpc('ipi_shop_admin_logout',{p_hash:await sha(token)});return reply(200,{ok:true});}
+ if(b.action==='analytics'){
+ const from=new Date(b.from),until=new Date(b.until);
+ if(!Number.isFinite(+from)||!Number.isFinite(+until)||until<=from||until-from>100*366*86400000)return reply(400,{ok:false,message:'Periode tidak valid.'});
+ const data=await rpc('ipi_site_summary',{p_from:from.toISOString(),p_until:until.toISOString()});
+ return reply(200,{ok:true,analytics:data});}
  if(b.action==='dashboard'){
  const from=new Date(b.from),until=new Date(b.until),status=b.status||'';
  if(!Number.isFinite(+from)||!Number.isFinite(+until)||until<=from||until-from>100*366*86400000||!['','pending','paid','rejected','refunded','undelivered'].includes(status))return reply(400,{ok:false,message:'Filter tidak valid.'});

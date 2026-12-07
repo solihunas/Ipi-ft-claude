@@ -1,5 +1,5 @@
 import {createAnalyticsHandler} from './handler.mjs';
-const base=Deno.env.get('SUPABASE_URL')!,secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,apiKey=Deno.env.get('SUPABASE_ANON_KEY')!;
+const base=Deno.env.get('SUPABASE_URL')!,secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,apiKey='sb_publishable_KAH1Zh4VQx-XwmMQ3Ev_SA_HUW8ZWgA';
 const salt=Deno.env.get('IPI_ANALYTICS_SALT')||secret;
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+value)))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const record=async(events:unknown[],ipHash:string)=>{

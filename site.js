@@ -16,7 +16,7 @@ try{
 const id=new URLSearchParams(location.search).get('id')||'1';
 const page=document.body.dataset.page==='home'?'home':document.body.dataset.page==='product'?'product-'+id:document.body.dataset.page==='checkout'?'checkout-'+id:'success';
 if(!/^(home|success|product-[1-6]|checkout-([1-6]|4a|4b))$/.test(page))return;
-const endpoint='https://tcvxskpcyrxwqsadorgo.supabase.co/functions/v1/ipi-site-events',key='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjdnhza3BjeXJ4d3FzYWRvcmdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MjgzNzIsImV4cCI6MjExMTMwNDM3Mn0.fJeA_9R-TmLv75n58J0aSN4M1YSzbcDlTHtl8jL7gcY';
+const endpoint='https://tcvxskpcyrxwqsadorgo.supabase.co/functions/v1/ipi-site-events',key='sb_publishable_KAH1Zh4VQx-XwmMQ3Ev_SA_HUW8ZWgA';
 let pending=[],sending=false,timer=null;const clickTimes=new Map(),viewed=new Set();
 function queue(kind,group='',placement=''){
  pending.push({id:random(),kind,page,group,placement});if(pending.length>30)pending.shift();

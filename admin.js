@@ -8,6 +8,7 @@ const date=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',date
 const savedSession=window.IPIAdminSession.create();
 let token=savedSession.read(),challenge=savedSession.getChallenge(),period='30',page=1,data=null,current=null,receiptUrl=null,loadId=0;
 const endpoint=window.IPI_PAYMENT.endpoint.replace(/\/ipi-payment$/,'/ipi-shop-admin');
+const assistantAdmin=window.IPIAdminAI?window.IPIAdminAI.init({api}):null;
 function message(id,text){$(id).textContent=text;$(id).hidden=!text;}
 function sessionScreen(inside){$('login').hidden=inside;$('workspace').hidden=!inside;}
 async function api(action,fields={},binary=false){
@@ -78,6 +79,7 @@ async function load(){
  const id=++loadId;message('notice','');
  const result=await api('dashboard',{...range(),status:$('status').value,search:$('search').value.trim(),tests:$('includeTests').checked,page});
  if(id!==loadId||!token)return;data=result;sessionScreen(true);render();
+ if(assistantAdmin)assistantAdmin.ensure();
  try{const traffic=await api('analytics',range());if(id===loadId&&token){renderTraffic(traffic.analytics);message('trafficError','');}}catch(error){if(id===loadId&&token)message('trafficError',error.message);}
 }
 async function openOrder(id){

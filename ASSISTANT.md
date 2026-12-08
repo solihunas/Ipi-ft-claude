@@ -13,7 +13,7 @@ Jendela bantuan teks terdapat di beranda, detail produk, pembayaran, dan halaman
 
 Tanpa key atau ketika DeepSeek dijeda/batas panggilan tercapai, chat menjawab dari FAQ/panduan resmi yang relevan dan menampilkan label sumber. Ini bukan jawaban DeepSeek. Key tersimpan tidak menjamin key valid atau saldo tersedia; pengetesan model langsung baru bisa dilakukan setelah key diisi.
 
-Harga berasal dari `supabase/functions/ipi-payment/catalog.json`; salinan pada fungsi asisten harus identik (diperiksa tes). Harga akhir dan kode unik mengikuti checkout. FAQ tidak boleh dipakai sebagai pengelola harga atau pemberi diskon baru.
+Harga berasal dari `supabase/functions/ipi-payment/catalog.json`; salinan pada fungsi asisten harus identik (diperiksa tes). Pertanyaan harga mengenali “harga” dan “harganya”, mengutamakan produk yang disebut pada pesan saat ini, lalu konteks dua putaran sebelumnya. Jika EA MT5 disebut tanpa varian, tampilkan dua pilihan EA. Biaya di luar katalog (misalnya VPS) tidak ditebak. Harga akhir dan kode unik mengikuti checkout. FAQ tidak boleh dipakai sebagai pengelola harga atau pemberi diskon baru.
 
 ## Alur dan batas
 

@@ -114,7 +114,7 @@ $('codeForm').addEventListener('submit',e=>{e.preventDefault();runButton(e.submi
  if(remember&&!remembered)message('notice','Login berhasil, tetapi aplikasi memblokir penyimpanan permanen. Aktifkan DOM Storage/localStorage dan jangan hapus data WebView saat aplikasi ditutup agar login tetap tersimpan.');
 },'loginError');});
 $('logout').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await api('logout');token='';savedSession.clear();challenge='';$('codeForm').hidden=true;data=null;current=null;loadId++;sessionScreen(false);}));
-$('refresh').addEventListener('click',e=>runButton(e.currentTarget,load));
+$('refresh').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await load();if(location.hash==='#ai-chat-history')await assistantAdmin?.loadHistory();else if(location.hash.startsWith('#ai-'))await assistantAdmin?.load();}));
 document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;page=1;document.querySelectorAll('[data-period]').forEach(x=>x.classList.toggle('selected',x===b));load().catch(e=>message('notice',e.message));}));
 $('filters').addEventListener('submit',e=>{e.preventDefault();page=1;runButton(e.submitter,load);});
 $('includeTests').addEventListener('change',()=>{page=1;load().catch(e=>message('notice',e.message));});

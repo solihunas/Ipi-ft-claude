@@ -48,6 +48,7 @@ test('admin knowledge changes validate data, handle conflicts, and never echo a 
  const calls=[],rpc=async(name,args)=>{calls.push(args);return {saved:true};};
  const r=await assistantAdmin({action:'ai_key',key:'sk-12345678901234567890'},rpc);assert.equal(r.status,200);assert.ok(!JSON.stringify(r).includes('123456'));
  assert.equal((await assistantAdmin({action:'ai_settings',enabled:true,doctrine:'ok',version:1,daily_limit:100000,monthly_limit:1000},rpc)).status,400);
+ assert.equal((await assistantAdmin({action:'ai_settings',enabled:true,doctrine:'sk-12345678901234567890',version:1,daily_limit:100,monthly_limit:1000},rpc)).status,400);
  const conflict=await assistantAdmin({action:'ai_archive',id:randomUUID(),version:1,archived:true},async()=>({conflict:true}));assert.equal(conflict.status,409);
  assert.equal((await assistantAdmin({action:'ai_save',question:'Question',keywords:'',answer:'sk-12345678901234567890',kind:'faq',published:true},rpc)).status,400);
 });

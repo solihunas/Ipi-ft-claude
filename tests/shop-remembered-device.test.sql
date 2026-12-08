@@ -1,0 +1,23 @@
+begin;
+set local role service_role;
+do $$declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();c uuid:=gen_random_uuid();d uuid:=gen_random_uuid();expiry interval;begin
+ if has_function_privilege('anon','public.ipi_shop_admin_verify_device(uuid,text,text,boolean)','execute') or has_function_privilege('authenticated','public.ipi_shop_admin_verify_device(uuid,text,text,boolean)','execute') then raise exception 'device RPC exposed';end if;
+ insert into ipi_payment_private.admin_challenges(id,code_hash)values(a,'otp-a'),(b,'otp-b'),(c,'otp-c'),(d,'otp-d');
+ if public.ipi_shop_admin_verify_device(a,'wrong-code','device-wrong',true) then raise exception 'wrong code accepted';end if;
+ if exists(select 1 from ipi_payment_private.admin_sessions where token_hash='device-wrong')then raise exception 'wrong code created session';end if;
+ if not public.ipi_shop_admin_verify_device(a,'otp-a','device-a',true) then raise exception 'valid code rejected';end if;
+ select expires_at-created_at into expiry from ipi_payment_private.admin_sessions where token_hash='device-a';
+ if expiry<>interval '30 days' then raise exception 'wrong remembered lifetime: %',expiry;end if;
+ if public.ipi_shop_admin_verify_device(a,'otp-a','device-replay',true) then raise exception 'OTP reused';end if;
+ if not public.ipi_shop_admin_verify_device(b,'otp-b','device-b',false) then raise exception 'temporary login rejected';end if;
+ select expires_at-created_at into expiry from ipi_payment_private.admin_sessions where token_hash='device-b';
+ if expiry<>interval '12 hours' then raise exception 'wrong temporary lifetime';end if;
+ update ipi_payment_private.admin_challenges set expires_at=now()-interval '1 second' where id=c;
+ if public.ipi_shop_admin_verify_device(c,'otp-c','device-expired',true) then raise exception 'expired OTP accepted';end if;
+ update ipi_payment_private.admin_challenges set attempts=5 where id=d;
+ if public.ipi_shop_admin_verify_device(d,'otp-d','device-attempts',true) then raise exception 'exhausted OTP accepted';end if;
+ perform public.ipi_shop_admin_logout('device-a');if public.ipi_shop_admin_session('device-a')then raise exception 'logout failed';end if;
+ update ipi_payment_private.admin_sessions set expires_at=now()-interval '1 second' where token_hash='device-b';
+ if public.ipi_shop_admin_session('device-b')then raise exception 'expired session accepted';end if;
+end $$;
+rollback;

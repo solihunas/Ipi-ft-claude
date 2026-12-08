@@ -5,7 +5,8 @@ const labels={pending:'◷ Menunggu pemeriksaan',paid:'✓ Pembayaran disetujui'
 const actions={approve:'Setujui pembayaran',reject:'Tolak bukti',reopen:'Periksa ulang',deliver:'Produk sudah dikirim',undo_delivery:'Batalkan tanda pengiriman',refund:'Catat refund penuh',classify:'Ubah klasifikasi data'};
 const money=(n,c='IDR')=>c==='IDR'?'Rp '+Number(n).toLocaleString('id-ID',{maximumFractionDigits:0}):Number(n).toLocaleString('id-ID',{maximumFractionDigits:2})+' USDT';
 const date=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB':'—';
-let token=sessionStorage.getItem('ipi_shop_admin_token')||'',challenge=sessionStorage.getItem('ipi_shop_admin_challenge')||'',period='30',page=1,data=null,current=null,receiptUrl=null,loadId=0;
+const savedSession=window.IPIAdminSession.create();
+let token=savedSession.read(),challenge=savedSession.getChallenge(),period='30',page=1,data=null,current=null,receiptUrl=null,loadId=0;
 const endpoint=window.IPI_PAYMENT.endpoint.replace(/\/ipi-payment$/,'/ipi-shop-admin');
 function message(id,text){$(id).textContent=text;$(id).hidden=!text;}
 function sessionScreen(inside){$('login').hidden=inside;$('workspace').hidden=!inside;}
@@ -18,7 +19,7 @@ async function api(action,fields={},binary=false){
  if(binary&&response.ok)return response.blob();
  const result=await response.json().catch(()=>({message:'Respons layanan tidak dapat dibaca.'}));
  if(!response.ok||!result.ok){
-  if(response.status===401&&token){token='';sessionStorage.removeItem('ipi_shop_admin_token');sessionScreen(false);if($('detail').open)$('detail').close();}
+  if(response.status===401&&token){token='';savedSession.clear();data=null;current=null;loadId++;sessionScreen(false);if($('detail').open)$('detail').close();}
   throw new Error(result.message||'Permintaan belum berhasil.');
  }
  return result;
@@ -101,14 +102,16 @@ function confirmChange(title,text){
  return new Promise(resolve=>{$('confirmation').addEventListener('close',()=>resolve($('confirmation').returnValue==='confirm'),{once:true});$('confirmation').showModal();});
 }
 $('requestCode').addEventListener('click',e=>runButton(e.currentTarget,async()=>{
- const result=await api('login_request');challenge=result.challenge;sessionStorage.setItem('ipi_shop_admin_challenge',challenge);
+ const result=await api('login_request');challenge=result.challenge;savedSession.setChallenge(challenge);
  $('codeForm').hidden=false;$('code').focus();message('loginError','');
 },'loginError'));
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();runButton(e.submitter,async()=>{
- const result=await api('login_verify',{challenge,code:$('code').value.trim()});
- token=result.token;sessionStorage.setItem('ipi_shop_admin_token',token);sessionStorage.removeItem('ipi_shop_admin_challenge');$('code').value='';sessionScreen(true);await load();
+ const remember=$('rememberDevice').checked;
+ const result=await api('login_verify',{challenge,code:$('code').value.trim(),remember});
+ token=result.token;const remembered=savedSession.save(token,result.expires_in,remember);savedSession.clearChallenge();challenge='';$('code').value='';sessionScreen(true);await load();
+ if(remember&&!remembered)message('notice','Login berhasil, tetapi aplikasi memblokir penyimpanan permanen. Aktifkan DOM Storage/localStorage dan jangan hapus data WebView saat aplikasi ditutup agar login tetap tersimpan.');
 },'loginError');});
-$('logout').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await api('logout');token='';sessionStorage.removeItem('ipi_shop_admin_token');data=null;current=null;loadId++;sessionScreen(false);}));
+$('logout').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await api('logout');token='';savedSession.clear();challenge='';$('codeForm').hidden=true;data=null;current=null;loadId++;sessionScreen(false);}));
 $('refresh').addEventListener('click',e=>runButton(e.currentTarget,load));
 document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;page=1;document.querySelectorAll('[data-period]').forEach(x=>x.classList.toggle('selected',x===b));load().catch(e=>message('notice',e.message));}));
 $('filters').addEventListener('submit',e=>{e.preventDefault();page=1;runButton(e.submitter,load);});
@@ -141,5 +144,6 @@ $('export').addEventListener('click',()=>{
  const a=document.createElement('a');a.href=url;a.download='IPI-Pesanan-halaman-'+page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('codeForm').hidden=!challenge;
+addEventListener('storage',event=>{if(event.key===window.IPIAdminSession.deviceKey&&event.newValue===null&&token){token='';savedSession.clear();data=null;current=null;loadId++;if($('detail').open)$('detail').close();sessionScreen(false);}});
 if(token){sessionScreen(true);load().catch(e=>message(token?'notice':'loginError',e.message));}else sessionScreen(false);
 })();

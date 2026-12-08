@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {randomUUID}from'node:crypto';import {readFileSync}from'node:fs';import vm from'node:vm';
-import{createAssistantHandler,buildPrompt,selectKnowledge}from'../supabase/functions/ipi-assistant/handler.mjs';
+import{createAssistantHandler,buildPrompt,selectKnowledge,pricingReply}from'../supabase/functions/ipi-assistant/handler.mjs';
 import{assistantAdmin}from'../supabase/functions/ipi-shop-admin/ai-admin.mjs';
 const catalog=JSON.parse(readFileSync(new URL('../supabase/functions/ipi-assistant/catalog.json',import.meta.url)));
 const entry={question:'Apa itu EA dan VPS?',keywords:'ea;vps;pc harus menyala',answer:'MT5 perlu berjalan. VPS membantu menjalankannya.',kind:'guide'};
@@ -68,4 +68,19 @@ test('assistant assets parse, use safe text rendering and the canonical payment 
 test('stable gateway client address is used instead of the changing internal proxy hop',async()=>{
  const h=harness(),r=new Request('https://example.test',{method:'POST',headers:{origin:'https://ipi-digital.com','cf-connecting-ip':'203.0.113.5','x-forwarded-for':'203.0.113.5, 10.0.2.9'},body:JSON.stringify(body('Apa itu EA dan VPS?'))});
  assert.equal((await h.handler(r)).status,200);assert.equal(h.calls.find(x=>x.name==='ipi_ai_reserve').args.p_ip,'hashed:ip:203.0.113.5');
+});
+
+test('EA price questions with harganya return only the two MT5 variants',()=>{
+ const answer=pricingReply('apa ada ea buat mt5? harganya berapa?',[],catalog);assert.match(answer,/720\.000/);assert.match(answer,/3\.050\.000/);assert.doesNotMatch(answer,/NEUROBRO|11\.200\.000|MetaTrader\. Agar/);
+});
+test('short price follow-ups keep the most recent explicitly named product',()=>{
+ const answer=pricingReply('berapa harganya?',[{question:'apa ada ea buat mt5?',answer:'General EA guide'}],catalog);assert.match(answer,/EA MARTINGALE/);assert.match(answer,/EA BREAKOUT/);assert.doesNotMatch(answer,/NEUROBRO/);
+ const changed=pricingReply('berapa harga Neurobro?',[{question:'Apa itu EA MT5?'}],catalog);assert.match(changed,/50\.000/);assert.doesNotMatch(changed,/720\.000/);
+ const variant=pricingReply('harganya berapa?',[{question:'Ada EA MT5?'},{question:'yang breakout bagaimana?'}],catalog);assert.match(variant,/3\.050\.000/);assert.doesNotMatch(variant,/720\.000/);
+});
+test('a non-product price is never inferred from an unrelated earlier product',()=>{
+ const answer=pricingReply('berapa biaya VPS?',[{question:'EA MT5 ada?'}],catalog);assert.match(answer,/konfirmasi/);assert.doesNotMatch(answer,/720\.000/);
+});
+test('actual handler resolves harganya before FAQ retrieval and never spends AI tokens on prices',async()=>{
+ const h=harness(),r=await h.handler(req(body('apa ada ea buat mt5? harganya berapa?'))),b=await r.json();assert.equal(b.source,'catalog');assert.match(b.answer,/3\.050\.000/);assert.equal(h.models.length,0);
 });

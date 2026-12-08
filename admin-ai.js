@@ -13,10 +13,10 @@ window.IPIAdminAI={init({api}){
  $('aiUnanswered').innerHTML=data.unanswered.map((e,i)=>'<article class="ai-entry"><div><strong>'+esc(e.question)+'</strong><small>'+esc(new Date(e.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+'</small></div><button type="button" data-ai-question="'+i+'">Jadikan draf</button></article>').join('')||'<p class="empty">Belum ada pertanyaan yang perlu dilengkapi.</p>';
  }catch(e){notice(e.message);}finally{loading=false;}
  }
- async function save(button,task){button.disabled=true;notice('');try{await task();await load();notice('Tersimpan. Perubahan terbit dipakai pada pertanyaan berikutnya.');}catch(e){notice(e.message);}finally{button.disabled=false;}}
+ async function save(button,task,successMessage='Tersimpan. Perubahan terbit dipakai pada pertanyaan berikutnya.'){button.disabled=true;notice('');try{await task();await load();notice(successMessage);}catch(e){notice(e.message);}finally{button.disabled=false;}}
  $('aiReload').addEventListener('click',()=>load());
  $('aiSettingsForm').addEventListener('submit',e=>{e.preventDefault();if(!data)return;save(e.submitter,()=>api('ai_settings',{version:data.settings.version,enabled:$('aiEnabled').checked,doctrine:$('aiDoctrine').value,daily_limit:Number($('aiDaily').value),monthly_limit:Number($('aiMonthly').value)}));});
- $('aiKeyForm').addEventListener('submit',e=>{e.preventDefault();save(e.submitter,async()=>{const key=$('aiKey').value.trim();try{await api('ai_key',{key});}finally{$('aiKey').value='';}});});
+ $('aiKeyForm').addEventListener('submit',e=>{e.preventDefault();save(e.submitter,async()=>{const key=$('aiKey').value.trim();try{await api('ai_key',{key});}finally{$('aiKey').value='';}},'API key tersimpan. Centang Aktifkan jawaban DeepSeek, lalu klik Simpan doktrin & batas.');});
  $('aiKnowledgeForm').addEventListener('submit',e=>{e.preventDefault();save(e.submitter,async()=>{await api('ai_save',{id:editing?.id,version:editing?.version,question:$('aiQuestion').value,keywords:$('aiKeywords').value,answer:$('aiAnswer').value,kind:$('aiKind').value,published:$('aiPublished').checked});clear();});});
  $('aiCancelEdit').addEventListener('click',clear);
  $('aiEntryList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const id=b.dataset.aiEdit||b.dataset.aiArchive,row=data.entries.find(x=>x.id===id);if(!row)return;if(b.dataset.aiEdit)return edit(row);save(b,()=>api('ai_archive',{id,version:row.version,archived:!row.archived}));});

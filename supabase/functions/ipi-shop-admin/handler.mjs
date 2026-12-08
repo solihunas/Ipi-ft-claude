@@ -24,8 +24,9 @@ export function createAdminHandler({rpc,sendCode,receipt}){
  if(b.action==='login_verify'){
  if(!uuid(b.challenge)||!/^\d{6}$/.test(b.code))return reply(400,{ok:false,message:'Masukkan kode 6 digit.'});
  const token=random();
- if(!await rpc('ipi_shop_admin_verify',{p_id:b.challenge,p_hash:await sha(b.challenge+':'+b.code),p_session_hash:await sha(token)}))return reply(401,{ok:false,message:'Kode salah, kedaluwarsa, atau sudah dipakai.'});
- return reply(200,{ok:true,token,expires_in:43200});}
+ const remember=b.remember===true;
+ if(!await rpc('ipi_shop_admin_verify_device',{p_id:b.challenge,p_hash:await sha(b.challenge+':'+b.code),p_session_hash:await sha(token),p_remember:remember}))return reply(401,{ok:false,message:'Kode salah, kedaluwarsa, atau sudah dipakai.'});
+ return reply(200,{ok:true,token,expires_in:remember?2592000:43200});}
  const token=req.headers.get('x-admin-session')||'';
  if(!/^[a-f0-9]{64}$/.test(token)||!await rpc('ipi_shop_admin_session',{p_hash:await sha(token)}))return reply(401,{ok:false,message:'Sesi berakhir. Silakan masuk kembali.'});
  if(b.action==='logout'){await rpc('ipi_shop_admin_logout',{p_hash:await sha(token)});return reply(200,{ok:true});}

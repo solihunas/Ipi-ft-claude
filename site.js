@@ -8,7 +8,7 @@ document.body.appendChild(button);language();document.addEventListener('ipi-lang
 let visitor,session,source='direct';
 const random=()=>crypto.randomUUID();
 try{
- if(sessionStorage.getItem('ipi_shop_admin_token')||new URLSearchParams(location.search).get('analytics')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
+ if(sessionStorage.getItem('ipi_shop_admin_token')||localStorage.getItem('ipi_shop_admin_remembered_v1')||new URLSearchParams(location.search).get('analytics')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
  const now=Date.now();let saved;try{saved=JSON.parse(localStorage.getItem('ipi_visitor_v1')||'null');}catch{}
  if(!saved||!saved.id||now-saved.at>30*86400000){saved={id:random(),at:now};localStorage.setItem('ipi_visitor_v1',JSON.stringify(saved));}
  visitor=saved.id;session=sessionStorage.getItem('ipi_visit_session');if(!session){session=random();sessionStorage.setItem('ipi_visit_session',session);try{const host=new URL(document.referrer).hostname;if(!['ipi-digital.com','www.ipi-digital.com'].includes(host))source=host;}catch{}sessionStorage.setItem('ipi_visit_source',source);}else source=sessionStorage.getItem('ipi_visit_source')||'direct';

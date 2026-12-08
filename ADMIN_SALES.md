@@ -7,7 +7,7 @@ Status: database dan kedua Edge Function diaktifkan pada 7 Desember 2026. Panel 
 - Panel `admin.html` yang responsif untuk HP dan desktop.
 - Login kode 6 digit yang dikirim hanya ke chat Telegram admin yang sudah tersimpan di Supabase Vault.
 - Kode berlaku 5 menit, sekali pakai, maksimal 5 percobaan per kode; permintaan kode dibatasi 45 detik dan 5 kali/jam.
-- Sesi acak 256 bit berlaku 12 jam, hanya hash yang disimpan di database; token di browser berada di sessionStorage. Keluar mencabut sesi server.
+- Sesi acak 256 bit berlaku 12 jam tanpa Ingat perangkat, atau maksimal 30 hari bila dipilih saat verifikasi OTP. Hanya hash disimpan di database; sesi perangkat pribadi disimpan di localStorage dengan waktu kedaluwarsa. Keluar mencabut sesi server dan membersihkan penyimpanan perangkat.
 - Semua data pelanggan, file bukti dan RPC hanya dapat diakses server; akses admin diverifikasi setiap permintaan.
 - Pesanan disimpan setelah validasi harga server dan upload bukti ke bucket privat.
 - Kegagalan notifikasi Telegram tidak menghapus pesanan yang sudah tersimpan. Status notifikasi dapat dilihat di panel.
@@ -65,3 +65,15 @@ Tes mencakup penolakan akses anonim, sesi kedaluwarsa, OTP salah/terpakai, pemba
 - Detail analitik ditampilkan dalam jendela 90 hari; event lebih lama dibersihkan saat batch baru masuk. Periode Semua untuk analitik berarti maksimal 90 hari, berbeda dengan ledger penjualan. Data sebelum aktivasi tidak direkonstruksi.
 - Hanya hostname sumber kunjungan, hash ID browser/sesi/IP, halaman yang diizinkan dan event tombol yang disimpan. Tidak ada IP mentah, URL lengkap, isi formulir atau kontak pelanggan. Hash memakai salt server. Data detail dan RPC dibatasi service_role; statistik hanya melalui sesi admin yang diverifikasi.
 - Pengiriman analitik tidak menahan tautan atau formulir. Angka bisa kurang dari kunjungan nyata saat jaringan gagal, pemblokir aktif atau batas 120 event per IP per 10 menit tercapai. Key publik dan origin bukan perlindungan terhadap pemalsuan event; statistik ini perkiraan, bukan pencatatan keuangan.
+
+## Login aplikasi pembungkus website
+
+Perbaikan 8 Desember 2026: login dapat dipertahankan sesudah WebView/aplikasi ditutup dengan pilihan **Ingat perangkat ini selama 30 hari**. Pilihan ini aktif secara bawaan pada formulir OTP; matikan untuk perangkat bersama.
+
+- Terapkan `supabase/shop-remembered-device.sql` sebelum deploy ulang `ipi-shop-admin`, JWT tetap aktif. RPC baru memakai pemeriksaan kode Telegram yang sama, sekali pakai, lima menit, maksimal lima percobaan. Hanya verifikasi OTP berhasil yang boleh membuat sesi panjang; sesi lama tidak diperpanjang.
+- Publikasikan `admin-session.js` bersama `admin.js` dan `admin.html`. Semua tindakan admin tetap memeriksa hash sesi dan masa berlaku di server. Tidak ada sesi yang dibuat langsung untuk pengujian produksi.
+- Sesudah pembaruan, lakukan login OTP satu kali dengan pilihan Ingat perangkat dicentang. Sesi lama yang dibuat sebelum pembaruan tetap berakhir sesuai waktu sebelumnya.
+- Penutupan aplikasi dan putus jaringan tidak menghapus sesi. Keluar, kedaluwarsa, pencabutan server, atau penghapusan data aplikasi akan membutuhkan kode lagi. Tidak ada janji login permanen tanpa batas.
+- Pembungkus Android harus mengaktifkan JavaScript serta DOM Storage (`webView.settings.domStorageEnabled = true`), memakai WebView dengan profil/data yang tetap dan tidak membersihkan localStorage/data website saat aplikasi ditutup. Gunakan URL/domain admin HTTPS yang sama setiap kali; penyimpanan browser dan aplikasi berbeda.
+- Bila localStorage ditolak, login tetap bisa dipakai selama sesi aktif dan panel menampilkan peringatan bahwa login belum dapat diingat. Website tidak dapat mengatasi aplikasi yang sengaja menghapus penyimpanannya.
+- Tes meniru penutupan WebView dengan sessionStorage baru dan localStorage yang sama, login/keluar dari handler frontend asli, jaringan gagal, penyimpanan diblokir, OTP salah/ulang/kedaluwarsa, batas percobaan, pencabutan sesi, serta izin RPC privat. Tes database dijalankan terisolasi.

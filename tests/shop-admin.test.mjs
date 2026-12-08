@@ -8,7 +8,7 @@ function harness(overrides={}){
  const calls=[],codes=[];
  const rpc=async(name,args)=>{calls.push({name,args});
  if(name==='ipi_shop_admin_challenge')return true;
- if(name==='ipi_shop_admin_verify')return true;
+ if(name==='ipi_shop_admin_verify_device')return true;
  if(name==='ipi_shop_admin_session')return true;
  if(name==='ipi_shop_admin_dashboard')return {orders:[],summary:{},total:0};
  if(name==='ipi_shop_admin_update')return 'ok';
@@ -42,6 +42,14 @@ test('successful login stores only hashed session token in database',async()=>{
  const h=harness(),r=await h.handler(req({action:'login_verify',challenge:id,code:'123456'},'')),b=await r.json();
  assert.match(b.token,/^[a-f0-9]{64}$/);assert.equal(h.calls[0].args.p_session_hash,await sha(b.token));assert.equal(b.expires_in,43200);
 });
+test('remembered login requires successful OTP and explicitly requests a 30-day device session',async()=>{
+ const h=harness(),r=await h.handler(req({action:'login_verify',challenge:id,code:'123456',remember:true},'')),b=await r.json();
+ assert.equal(r.status,200);assert.equal(b.expires_in,2592000);assert.equal(h.calls[0].name,'ipi_shop_admin_verify_device');assert.equal(h.calls[0].args.p_remember,true);assert.equal(h.calls[0].args.p_session_hash,await sha(b.token));
+ const denied=harness({rpc:async()=>false});const bad=await denied.handler(req({action:'login_verify',challenge:id,code:'123456',remember:true},''));assert.equal(bad.status,401);assert.equal((await bad.json()).token,undefined);
+});
+test('truthy strings cannot enable remembered login',async()=>{
+ const h=harness(),r=await h.handler(req({action:'login_verify',challenge:id,code:'123456',remember:'true'},''));assert.equal((await r.json()).expires_in,43200);assert.equal(h.calls[0].args.p_remember,false);
+});
 test('wrong OTP yields no session',async()=>{
  const h=harness({rpc:async()=>false});const r=await h.handler(req({action:'login_verify',challenge:id,code:'123456'},''));assert.equal(r.status,401);assert.equal((await r.json()).token,undefined);
 });
@@ -64,7 +72,7 @@ test('receipt is streamed only after session and order authorization',async()=>{
  assert.deepEqual(h.calls.map(x=>x.name),['ipi_shop_admin_session','ipi_shop_admin_order']);assert.equal(r.headers.get('Cache-Control'),'no-store');
 });
 test('admin frontend and every inline website script parse',()=>{
- for(const path of ['admin.js','site.js'])new vm.Script(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
+ for(const path of ['admin.js','admin-session.js','site.js'])new vm.Script(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
  for(const path of ['admin.html','index.html','produk.html','bayar.html','sukses.html']){
  const html=readFileSync(new URL('../'+path,import.meta.url),'utf8');
  for(const match of html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);

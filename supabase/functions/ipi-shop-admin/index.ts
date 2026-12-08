@@ -1,4 +1,5 @@
 
+import {checkDeepSeekKey} from './provider-check.mjs';
 import {createAdminHandler} from './handler.mjs';
 const base=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const auth={apikey:key,Authorization:'Bearer '+key};
@@ -15,4 +16,5 @@ const receipt=(path:string)=>{
  if(!/^[a-f0-9-]+\.(png|jpg|webp)$/.test(path))throw new Error('Invalid path');
  return fetch(base+'/storage/v1/object/authenticated/ipi-shop-receipts/'+path,{headers:auth,signal:AbortSignal.timeout(20000)});
 };
-Deno.serve(createAdminHandler({rpc,sendCode,receipt}));
+const checkAIKey=async(submitted?:string)=>{const providerKey=submitted||(await rpc('ipi_ai_context',{p_session:'admin-connection-check',p_ip:'admin-connection-check'}))?.key;return checkDeepSeekKey(providerKey);};
+Deno.serve(createAdminHandler({rpc,sendCode,receipt,checkAIKey}));

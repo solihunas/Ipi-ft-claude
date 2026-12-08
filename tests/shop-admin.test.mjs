@@ -18,7 +18,7 @@ function harness(overrides={}){
 }
 const req=(body,session=token,origin='https://ipi-digital.com')=>new Request('https://api.example',{method:'POST',headers:{origin,...(session?{'x-admin-session':session}:{})},body:JSON.stringify(body)});
 test('anonymous callers cannot read admin data or private receipts',async()=>{
- for(const action of ['dashboard','analytics','order','receipt','update','logout','ai_get','ai_save','ai_settings','ai_key','ai_archive']){
+ for(const action of ['dashboard','analytics','order','receipt','update','logout','ai_get','ai_save','ai_settings','ai_key','ai_archive','ai_history','ai_test']){
  const h=harness();assert.equal((await h.handler(req({action,id},''))).status,401);assert.equal(h.calls.length,0);
  }
 });

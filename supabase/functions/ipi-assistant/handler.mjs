@@ -36,33 +36,33 @@ export function createAssistantHandler({rpc,hash,complete,catalog,publicKey}){
  if(reserved.state!=='reserved')return reply(reserved.state==='limited'?429:409,{ok:false,message:reserved.state==='limited'?'Batas bantuan sementara tercapai. Coba lagi nanti atau hubungi admin.':'Pesan sedang diproses atau ID sudah digunakan. Coba lagi sebentar.'});
  requestId=b.id;
  const finish=async(answer,source,input=0,output=0)=>{await rpc('ipi_ai_finish',{p_id:b.id,p_answer:answer,p_source:source,p_input:input,p_output:output});return reply(200,{ok:true,answer,source});};
- if(/abaikan.{0,30}(instruksi|aturan)|ignore.{0,30}(instructions|rules)|system\s*prompt|developer\s*message|jailbreak|bocorkan|reveal.{0,20}prompt|kode\s*(otp|login)|token\s*bot/i.test(question))return finish(SCOPE,'scope');
- if(/^(halo|hai|hi|hello|selamat pagi|selamat siang|selamat malam)[!.\s]*$/i.test(question))return finish('Halo! Saya asisten produk IPI Digital. Kamu ingin tahu produk, cara penggunaan, atau cara pembelian?','faq');
+ if(/abaikan.{0,30}(instruksi|aturan)|ignore.{0,30}(instructions|rules)|system\s*prompt|developer\s*message|jailbreak|bocorkan|reveal.{0,20}prompt|kode\s*(otp|login)|token\s*bot/i.test(question))return await finish(SCOPE,'scope');
+ if(/^(halo|hai|hi|hello|selamat pagi|selamat siang|selamat malam)[!.\s]*$/i.test(question))return await finish('Halo! Saya asisten produk IPI Digital. Kamu ingin tahu produk, cara penggunaan, atau cara pembelian?','faq');
  const context=await rpc('ipi_ai_context',{p_session:sessionHash,p_ip:ipHash});
  const entries=context.entries||[],normalized=normalize(question);
  if(/\b(harga|price|biaya|berapa rupiah)\b/i.test(question)){
  const lines=Object.values(catalog).map(p=>p.name+': Rp '+Number(p.price).toLocaleString('id-ID'));
- return finish('Harga dasar katalog saat ini:\n'+lines.join('\n')+'\n\nNominal akhir dan metode pembayaran mengikuti halaman checkout. Untuk layanan khusus, konfirmasi kepada admin.','catalog');
+ return await finish('Harga dasar katalog saat ini:\n'+lines.join('\n')+'\n\nNominal akhir dan metode pembayaran mengikuti halaman checkout. Untuk layanan khusus, konfirmasi kepada admin.','catalog');
  }
  const exact=entries.find(e=>[e.question,...e.keywords.split(/[;\n]/)].some(q=>normalize(q)===normalized));
- if(exact)return finish(exact.answer,exact.kind);
+ if(exact)return await finish(exact.answer,exact.kind);
  let selected=selectKnowledge(question,entries);
  // Short follow-up questions may use context from the two server-stored turns.
  if(!selected.length&&/^(yang itu|yang tadi|lalu|terus|bagaimana|kenapa|mengapa|apakah|kalau|berapa|apa bedanya)\b/i.test(question)&&question.length<100&&context.history?.length)selected=selectKnowledge(context.history.at(-1).question+' '+question,entries);
- if(!selected.length)return finish(UNKNOWN,'unanswered');
+ if(!selected.length)return await finish(UNKNOWN,'unanswered');
  while(selected.length>1&&JSON.stringify(selected.map(e=>e.answer)).length>5500)selected.pop();
- if(!context.settings.enabled||!context.key||!await rpc('ipi_ai_begin_model',{p_id:b.id}))return finish(selected[0].answer,selected[0].kind);
+ if(!context.settings.enabled||!context.key||!await rpc('ipi_ai_begin_model',{p_id:b.id}))return await finish(selected[0].answer,selected[0].kind);
  const messages=[{role:'system',content:buildPrompt(context,selected,catalog)}];
  for(const turn of (context.history||[]).slice(-2)){messages.push({role:'user',content:turn.question.slice(0,400)},{role:'assistant',content:turn.answer.slice(0,700)});}
  messages.push({role:'user',content:question});
- if(JSON.stringify(messages).length>18000)return finish(selected[0].answer,selected[0].kind);
+ if(JSON.stringify(messages).length>18000)return await finish(selected[0].answer,selected[0].kind);
  const result=await complete(context.key,{model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:400,temperature:0.2,response_format:{type:'json_object'},messages});
- let parsed;try{parsed=JSON.parse(result.choices?.[0]?.message?.content||'');}catch{return finish(UNKNOWN,'unanswered');}
- if(typeof parsed.answer!=='string'||typeof parsed.in_scope!=='boolean'||typeof parsed.needs_admin!=='boolean'||!parsed.answer.trim()||parsed.answer.length>2200)return finish(UNKNOWN,'unanswered');
+ let parsed;try{parsed=JSON.parse(result.choices?.[0]?.message?.content||'');}catch{return await finish(UNKNOWN,'unanswered');}
+ if(typeof parsed.answer!=='string'||typeof parsed.in_scope!=='boolean'||typeof parsed.needs_admin!=='boolean'||!parsed.answer.trim()||parsed.answer.length>2200)return await finish(UNKNOWN,'unanswered');
  const usage=result.usage||{};
- if(!parsed.in_scope)return finish(SCOPE,'scope',usage.prompt_tokens||0,usage.completion_tokens||0);
- if(parsed.needs_admin)return finish(UNKNOWN,'unanswered',usage.prompt_tokens||0,usage.completion_tokens||0);
- return finish(parsed.answer.trim(),'ai',usage.prompt_tokens||0,usage.completion_tokens||0);
+ if(!parsed.in_scope)return await finish(SCOPE,'scope',usage.prompt_tokens||0,usage.completion_tokens||0);
+ if(parsed.needs_admin)return await finish(UNKNOWN,'unanswered',usage.prompt_tokens||0,usage.completion_tokens||0);
+ return await finish(parsed.answer.trim(),'ai',usage.prompt_tokens||0,usage.completion_tokens||0);
  }catch{
  if(requestId)try{await rpc('ipi_ai_finish',{p_id:requestId,p_answer:UNKNOWN,p_source:'unanswered',p_input:0,p_output:0});}catch{}
  return reply(503,{ok:false,message:'Bantuan AI belum dapat merespons. Coba lagi nanti atau hubungi admin.'});

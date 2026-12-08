@@ -57,3 +57,10 @@ test('assistant assets parse, use safe text rendering and the canonical payment 
  const client=readFileSync(new URL('../assistant.js',import.meta.url),'utf8');assert.match(client,/p\.textContent=text/);assert.doesNotMatch(client,/\.innerHTML\s*=\s*(data|answer)/);
  assert.deepEqual(catalog,JSON.parse(readFileSync(new URL('../supabase/functions/ipi-payment/catalog.json',import.meta.url))));
 });
+
+ test('database transport accepts void RPC responses and keeps upstream errors generic',async()=>{
+ const {createRpcClient}=await import('../supabase/functions/ipi-assistant/transport.mjs');
+ const empty=createRpcClient('https://example.test','secret',async()=>new Response(null,{status:204}));assert.equal(await empty('ipi_ai_finish',{}),null);
+ const json=createRpcClient('https://example.test','secret',async()=>new Response('{\"state\":\"reserved\"}'));assert.equal((await json('ipi_ai_reserve',{})).state,'reserved');
+ const failed=createRpcClient('https://example.test','secret',async()=>new Response('sensitive upstream detail',{status:500}));await assert.rejects(()=>failed('x',{}),{message:'Database unavailable'});
+ });

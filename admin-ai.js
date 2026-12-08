@@ -7,7 +7,7 @@ window.IPIAdminAI={init({api}){
  const notice=text=>{$('aiNotice').textContent=text;$('aiNotice').hidden=!text;};
  function feedback(id,text,state='info'){const el=$(id);el.textContent=text;el.hidden=!text;el.className='ai-feedback '+state;}
  function clear(){editing=null;$('aiKnowledgeForm').reset();$('aiEntryTitle').textContent='Tambah pengetahuan';$('aiQuestion').focus();}
- function edit(row){editing=row;$('aiQuestion').value=row.question;$('aiKeywords').value=row.keywords;$('aiAnswer').value=row.answer;$('aiKind').value=row.kind;$('aiPublished').checked=row.published;$('aiEntryTitle').textContent='Edit pengetahuan';$('aiKnowledgeForm').scrollIntoView({block:'center'});$('aiQuestion').focus();}
+ function edit(row){window.IPIAdminRooms?.open('ai-support');editing=row;$('aiQuestion').value=row.question;$('aiKeywords').value=row.keywords;$('aiAnswer').value=row.answer;$('aiKind').value=row.kind;$('aiPublished').checked=row.published;$('aiEntryTitle').textContent='Edit pengetahuan';$('aiKnowledgeForm').scrollIntoView({block:'center'});$('aiQuestion').focus();}
  async function loadHistory(){
  if(historyLoading)return;historyLoading=true;feedback('aiHistoryNotice','Memuat riwayat…');
  try{const result=await api('ai_history',{page:historyPage,search:$('aiHistorySearch').value.trim(),source:$('aiHistorySource').value});historyData=result.history;
@@ -28,7 +28,7 @@ window.IPIAdminAI={init({api}){
  async function save(button,task,feedbackId='aiKnowledgeStatus'){
  const label=button.textContent;button.disabled=true;button.textContent='Menyimpan…';notice('');feedback(feedbackId,'Menyimpan ke server…');
  try{const result=await task();if(feedbackId==='aiKeyStatus'){
- const c=result?.connection;const good=c?.state==='connected';feedback(feedbackId,(good?'✓ ':'⚠ ')+(c?.message||'API key tersimpan.')+(data?.settings.enabled?' AI saat ini aktif.':' AI masih dijeda; centang Aktifkan jawaban DeepSeek dan simpan doktrin.'),good?'success':'warning');
+ const c=result?.connection;const good=c?.state==='connected';feedback(feedbackId,(good?'✓ ':'⚠ ')+(c?.message||'API key tersimpan.')+(data?.settings.enabled?' AI saat ini aktif.':' AI masih dijeda; buka ruang Doktrin & batas untuk mengaktifkannya.'),good?'success':'warning');
  }else feedback(feedbackId,'✓ Tersimpan. Perubahan terbit dipakai pada pertanyaan berikutnya.','success');
  await load();
  }catch(e){feedback(feedbackId,'Gagal menyimpan: '+e.message,'error');}finally{button.disabled=false;button.textContent=label;}
@@ -40,7 +40,7 @@ window.IPIAdminAI={init({api}){
  $('aiKnowledgeForm').addEventListener('submit',e=>{e.preventDefault();save(e.submitter,async()=>{await api('ai_save',{id:editing?.id,version:editing?.version,question:$('aiQuestion').value,keywords:$('aiKeywords').value,answer:$('aiAnswer').value,kind:$('aiKind').value,published:$('aiPublished').checked});clear();});});
  $('aiCancelEdit').addEventListener('click',clear);
  $('aiEntryList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!data)return;const id=b.dataset.aiEdit||b.dataset.aiArchive,row=data.entries.find(x=>x.id===id);if(!row)return;if(b.dataset.aiEdit)return edit(row);save(b,()=>api('ai_archive',{id,version:row.version,archived:!row.archived}));});
- function draft(question){clear();$('aiQuestion').value=question;$('aiKnowledgeForm').scrollIntoView({block:'center'});$('aiAnswer').focus();}
+ function draft(question){window.IPIAdminRooms?.open('ai-support');clear();$('aiQuestion').value=question;$('aiKnowledgeForm').scrollIntoView({block:'center'});$('aiAnswer').focus();}
  $('aiUnanswered').addEventListener('click',e=>{const b=e.target.closest('[data-ai-question]');if(b&&data)draft(data.unanswered[Number(b.dataset.aiQuestion)].question);});
  $('aiHistoryRows').addEventListener('click',e=>{const b=e.target.closest('[data-ai-history-draft]');if(b&&historyData)draft(historyData.rows[Number(b.dataset.aiHistoryDraft)].question);});
  $('aiHistoryFilters').addEventListener('submit',e=>{e.preventDefault();historyPage=1;loadHistory();});
@@ -48,6 +48,6 @@ window.IPIAdminAI={init({api}){
  $('aiHistoryPrev').addEventListener('click',()=>{if(historyPage>1){historyPage--;loadHistory();}});
  $('aiHistoryNext').addEventListener('click',()=>{historyPage++;loadHistory();});
  $('aiHistoryExport').addEventListener('click',()=>{if(!historyData)return;const cell=value=>{let s=String(value??'').replace(/[\u0000-\u0008]/g,' ');if(/^\s*[=+\-@]|^[\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['Waktu WIB','Percakapan','Pertanyaan','Jawaban','Sumber','Status'],...historyData.rows.map(r=>[date(r.created_at),r.conversation,r.question,r.answer,sourceName[r.source]||r.source,r.state])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='IPI-Riwayat-Chat-halaman-'+historyData.page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
- return {load,clear,ensure:()=>{if(!initialized){load();loadHistory();}}};
+ return {load,loadHistory,clear,ensure:()=>{if(!initialized){load();loadHistory();}}};
 }};
 })();

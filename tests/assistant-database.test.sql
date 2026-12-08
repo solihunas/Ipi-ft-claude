@@ -1,0 +1,33 @@
+begin;
+set local role service_role;
+do $$declare c jsonb;a jsonb;b jsonb;r jsonb;entry uuid;one uuid:=gen_random_uuid();two uuid:=gen_random_uuid();three uuid:=gen_random_uuid();begin
+ if has_function_privilege('anon','public.ipi_ai_context(text,text)','execute')or has_function_privilege('authenticated','public.ipi_ai_admin(text,jsonb)','execute')or has_table_privilege('anon','ipi_payment_private.ai_requests','select')then raise exception 'private assistant data exposed';end if;
+ a:=public.ipi_ai_admin('get');
+ if a->>'key_configured'<>'false' or a->'settings'->>'enabled'<>'false'then raise exception 'AI enabled before key';end if;
+ perform public.ipi_ai_admin('save','{"question":"Draft only test","keywords":"secret draft","answer":"Not published","kind":"faq","published":false}');
+ select id into entry from ipi_payment_private.ai_knowledge where question='Draft only test';
+ c:=public.ipi_ai_context('session','ip');if exists(select 1 from jsonb_array_elements(c->'entries')e where e->>'question'='Draft only test')then raise exception 'draft in context';end if;
+ r:=public.ipi_ai_admin('save',jsonb_build_object('id',entry,'version',0,'question','Wrong version','keywords','','answer','Should fail','kind','faq','published',true));
+ if r->>'conflict'<>'true'then raise exception 'optimistic lock failed';end if;
+ perform public.ipi_ai_admin('save',jsonb_build_object('id',entry,'version',1,'question','Published test','keywords','test','answer','Approved facts','kind','faq','published',true));
+ c:=public.ipi_ai_context('session','ip');if not exists(select 1 from jsonb_array_elements(c->'entries')e where e->>'question'='Published test')then raise exception 'published missing';end if;
+ perform public.ipi_ai_admin('archive',jsonb_build_object('id',entry,'version',2,'archived',true));
+ c:=public.ipi_ai_context('session','ip');if exists(select 1 from jsonb_array_elements(c->'entries')e where e->>'question'='Published test')then raise exception 'archive leaked';end if;
+ perform public.ipi_ai_admin('key','{"key":"sk-TESTONLY000000000000000000"}');
+ a:=public.ipi_ai_admin('get');if a::text like '%TESTONLY%'or a->>'key_configured'<>'true'then raise exception 'admin read exposes key or key absent';end if;
+ perform public.ipi_ai_admin('settings','{"version":1,"enabled":true,"doctrine":"Be helpful","daily_limit":1,"monthly_limit":2}');
+ a:=public.ipi_ai_reserve(one,'session','ip','Test question');if a->>'state'<>'reserved'then raise exception 'reserve failed';end if;
+ if not public.ipi_ai_begin_model(one)then raise exception 'model reservation failed';end if;
+ if public.ipi_ai_begin_model(one)then raise exception 'double model invocation';end if;
+ perform public.ipi_ai_finish(one,'Approved reply','ai',100,50);
+ c:=public.ipi_ai_context('session','different-ip');if jsonb_array_length(c->'history')<>0 then raise exception 'history crossed IP';end if;
+ c:=public.ipi_ai_context('session','ip');if jsonb_array_length(c->'history')<>1 then raise exception 'history missing';end if;
+ a:=public.ipi_ai_reserve(one,'session','ip','Test question');if a->>'state'<>'cached'then raise exception 'replay missed cache';end if;
+ a:=public.ipi_ai_reserve(one,'other-session','ip','Test question');if a->>'state'<>'conflict'then raise exception 'cross-session replay allowed';end if;
+ perform public.ipi_ai_reserve(two,'session-2','ip-2','Another question');if public.ipi_ai_begin_model(two)then raise exception 'daily budget exceeded';end if;
+ perform public.ipi_ai_finish(two,'Fallback','guide');
+ -- Multiple visitor IDs cannot bypass the IP quota.
+ insert into ipi_payment_private.ai_requests(id,session_hash,ip_hash,question,state)select gen_random_uuid(),'rotated-'||n,'busy-ip','Test','done'from generate_series(1,5)n;
+ a:=public.ipi_ai_reserve(three,'new-session','busy-ip','Test');if a->>'state'<>'limited'then raise exception 'IP quota bypass';end if;
+end $$;
+rollback;

@@ -1,3 +1,4 @@
+import {assistantAdmin} from './ai-admin.mjs';
 
 export const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
@@ -30,6 +31,7 @@ export function createAdminHandler({rpc,sendCode,receipt}){
  const token=req.headers.get('x-admin-session')||'';
  if(!/^[a-f0-9]{64}$/.test(token)||!await rpc('ipi_shop_admin_session',{p_hash:await sha(token)}))return reply(401,{ok:false,message:'Sesi berakhir. Silakan masuk kembali.'});
  if(b.action==='logout'){await rpc('ipi_shop_admin_logout',{p_hash:await sha(token)});return reply(200,{ok:true});}
+ if(typeof b.action==='string'&&b.action.startsWith('ai_')){const result=await assistantAdmin(b,rpc);return reply(result.status,result.body);}
  if(b.action==='analytics'){
  const from=new Date(b.from),until=new Date(b.until);
  if(!Number.isFinite(+from)||!Number.isFinite(+until)||until<=from||until-from>100*366*86400000)return reply(400,{ok:false,message:'Periode tidak valid.'});

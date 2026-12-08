@@ -1,0 +1,44 @@
+{
+  "1": {
+    "name": "PROMPT AI NEUROBRO",
+    "name_en": "NEUROBRO AI PROMPT",
+    "img": "prod-neurobro.webp",
+    "price": 50000
+  },
+  "2": {
+    "name": "DATA + DOKTRIN + PROMPTING || CLAUDE AI || CHATGPT",
+    "name_en": "DATA + DOCTRINE + PROMPTING || CLAUDE AI || CHATGPT",
+    "img": "prod-signaler.webp",
+    "price": 495000
+  },
+  "3": {
+    "name": "LATIH CLAUDE SNIPER ENTRY",
+    "name_en": "TRAIN CLAUDE SNIPER ENTRY",
+    "img": "prod-sniper.webp",
+    "price": 3150000
+  },
+  "5": {
+    "name": "INDIKATOR TRADINGVIEW XAU",
+    "name_en": "TRADINGVIEW XAU INDICATOR",
+    "img": "prod-indikator.webp",
+    "price": 1500000
+  },
+  "6": {
+    "name": "AUTOTRADE N8N",
+    "name_en": "AUTOTRADE N8N",
+    "img": "prod-n8n.webp",
+    "price": 11200000
+  },
+  "4a": {
+    "name": "EA MARTINGALE",
+    "name_en": "EA MARTINGALE",
+    "img": "prod-ea.webp",
+    "price": 720000
+  },
+  "4b": {
+    "name": "EA BREAKOUT STRATEGY",
+    "name_en": "EA BREAKOUT STRATEGY",
+    "img": "prod-ea.webp",
+    "price": 3050000
+  }
+}

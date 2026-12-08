@@ -1,9 +1,9 @@
 name: Shop admin checks
 on:
   push:
-    branches: [codex/shop-sales-admin, codex/ipi-lite, codex/admin-remember-device]
+    branches: [codex/shop-sales-admin, codex/ipi-lite, codex/admin-remember-device, codex/ipi-assistant]
   pull_request:
-    paths: ['admin*', 'index.html', 'produk.html', 'bayar.html', 'sukses.html', 'style.css', 'lite.css', 'site.js', 'supabase/**', 'tests/**', '.github/workflows/shop-admin-checks.yml']
+    paths: ['admin*', 'assistant*', 'index.html', 'produk.html', 'bayar.html', 'sukses.html', 'style.css', 'lite.css', 'site.js', 'supabase/**', 'tests/**', '.github/workflows/shop-admin-checks.yml']
 permissions:
   contents: read
 jobs:
@@ -40,3 +40,6 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/shop-remembered-device.test.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/site-analytics.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/site-database.test.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-vault-fixture.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/assistant-schema.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-database.test.sql

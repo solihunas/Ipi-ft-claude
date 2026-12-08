@@ -64,3 +64,8 @@ test('assistant assets parse, use safe text rendering and the canonical payment 
  const json=createRpcClient('https://example.test','secret',async()=>new Response('{\"state\":\"reserved\"}'));assert.equal((await json('ipi_ai_reserve',{})).state,'reserved');
  const failed=createRpcClient('https://example.test','secret',async()=>new Response('sensitive upstream detail',{status:500}));await assert.rejects(()=>failed('x',{}),{message:'Database unavailable'});
  });
+
+test('stable gateway client address is used instead of the changing internal proxy hop',async()=>{
+ const h=harness(),r=new Request('https://example.test',{method:'POST',headers:{origin:'https://ipi-digital.com','cf-connecting-ip':'203.0.113.5','x-forwarded-for':'203.0.113.5, 10.0.2.9'},body:JSON.stringify(body('Apa itu EA dan VPS?'))});
+ assert.equal((await h.handler(r)).status,200);assert.equal(h.calls.find(x=>x.name==='ipi_ai_reserve').args.p_ip,'hashed:ip:203.0.113.5');
+});

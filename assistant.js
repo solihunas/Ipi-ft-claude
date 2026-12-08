@@ -12,7 +12,7 @@ launcher.addEventListener('click',()=>open(panel.hidden));$('.ipi-ai-close').add
 host.addEventListener('keydown',e=>{if(e.key==='Escape')open(false);});
 async function ask(){if(busy)return;const message=input.value.trim();if(message.length<2){status.textContent='Tulis pertanyaan minimal 2 karakter.';return;}
  const body=retry&&retry.message===message?retry:{key,id:crypto.randomUUID(),session,message,website:$('[name=website]').value};const repeated=body===retry;retry=body;busy=true;sendButton.disabled=true;input.disabled=true;status.textContent='Menyiapkan jawaban…';if(!repeated)bubble(message,'user');
- try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.message||'Bantuan belum tersedia. Coba lagi nanti.');bubble(data.answer,'assistant',data.source);input.value='';retry=null;status.textContent='';$('.ipi-ai-suggestions').hidden=true;}
+ try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)});const data=await r.json();if(!r.ok||!data.ok){if(data.code==='conflict')retry=null;throw Error(data.message||'Bantuan belum tersedia. Coba lagi nanti.');}bubble(data.answer,'assistant',data.source);input.value='';retry=null;status.textContent='';$('.ipi-ai-suggestions').hidden=true;}
  catch(error){status.textContent=error.name==='TimeoutError'||error.name==='TypeError'?'Koneksi belum berhasil. Klik Kirim untuk mencoba ulang pesan yang sama, atau hubungi admin.':error.message;}
  finally{busy=false;sendButton.disabled=false;input.disabled=false;if(!panel.hidden)input.focus();}
 }

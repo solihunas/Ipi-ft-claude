@@ -30,10 +30,10 @@ export function createAssistantHandler({rpc,hash,complete,catalog,publicKey}){
  if(Object.keys(b).some(k=>!['key','id','session','message','website'].includes(k))||b.website||!uuid(b.id)||!uuid(b.session)||typeof b.message!=='string'||b.message.trim().length<2||b.message.length>800)return reply(400,{ok:false,message:'Gunakan teks 2–800 karakter, tanpa gambar atau berkas.'});
  const question=b.message.trim();
  if(/\b(?:otp|pin|password|kata\s*sandi|kode(?:\s*(?:login|masuk|verifikasi))?)\s*[:=]?\s*\d{4,8}\b|\b\d{8,12}:[A-Za-z0-9_-]{30,}|(?:rekening|kartu)\s*[:=]?\s*[\d -]{8,20}|sk-[A-Za-z0-9_-]{16,}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?62|08)[\d\s-]{8,}/i.test(question))return reply(400,{ok:false,message:'Jangan kirim API key, kontak, kode login, atau data pribadi. Untuk bantuan transaksi, hubungi admin.'});
- const ip=(req.headers.get('x-forwarded-for')||'unknown').split(',').at(-1).trim();const ipHash=await hash('ip:'+ip),sessionHash=await hash('session:'+b.session+':'+ipHash);
+ const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||(req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim();const ipHash=await hash('ip:'+ip),sessionHash=await hash('session:'+b.session+':'+ipHash);
  const reserved=await rpc('ipi_ai_reserve',{p_id:b.id,p_session:sessionHash,p_ip:ipHash,p_question:question});
  if(reserved.state==='cached')return reply(200,{ok:true,answer:reserved.answer,source:reserved.source});
- if(reserved.state!=='reserved')return reply(reserved.state==='limited'?429:409,{ok:false,message:reserved.state==='limited'?'Batas bantuan sementara tercapai. Coba lagi nanti atau hubungi admin.':'Pesan sedang diproses atau ID sudah digunakan. Coba lagi sebentar.'});
+ if(reserved.state!=='reserved')return reply(reserved.state==='limited'?429:409,{ok:false,code:reserved.state,message:reserved.state==='limited'?'Batas bantuan sementara tercapai. Coba lagi nanti atau hubungi admin.':'Pesan sedang diproses atau ID sudah digunakan. Coba lagi sebentar.'});
  requestId=b.id;
  const finish=async(answer,source,input=0,output=0)=>{await rpc('ipi_ai_finish',{p_id:b.id,p_answer:answer,p_source:source,p_input:input,p_output:output});return reply(200,{ok:true,answer,source});};
  if(/abaikan.{0,30}(instruksi|aturan)|ignore.{0,30}(instructions|rules)|system\s*prompt|developer\s*message|jailbreak|bocorkan|reveal.{0,20}prompt|kode\s*(otp|login)|token\s*bot/i.test(question))return await finish(SCOPE,'scope');

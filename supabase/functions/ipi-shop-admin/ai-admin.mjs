@@ -1,8 +1,13 @@
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/i.test(s);
 const text=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.length<=max;
-export async function assistantAdmin(b,rpc){
+export async function assistantAdmin(b,rpc,checkKey=async()=>({state:'unavailable',message:'Key tersimpan; pemeriksaan koneksi belum tersedia.'})){
  const bad={status:400,body:{ok:false,message:'Periksa isi dan panjang pengaturan AI.'}};
  let action,data={};
+ if(b.action==='ai_history'){
+ if((b.search!==undefined&&!text(b.search,0,100))||(b.source&&!['ai','faq','guide','catalog','scope','unanswered','fallback','pending'].includes(b.source))||(b.page!==undefined&&(!Number.isInteger(b.page)||b.page<1||b.page>100000)))return bad;
+ const history=await rpc('ipi_ai_history',{p_search:b.search||'',p_source:b.source||'',p_page:b.page||1});return {status:200,body:{ok:true,history}};
+ }
+ if(b.action==='ai_test'){const connection=await checkKey();return {status:200,body:{ok:true,connection}};}
  if(b.action==='ai_get')action='get';
  else if(b.action==='ai_settings'){
  if(typeof b.enabled!=='boolean'||!text(b.doctrine,0,3000)||!Number.isInteger(b.version)||!Number.isInteger(b.daily_limit)||b.daily_limit<1||b.daily_limit>1000||!Number.isInteger(b.monthly_limit)||b.monthly_limit<1||b.monthly_limit>10000)return bad;
@@ -21,5 +26,6 @@ export async function assistantAdmin(b,rpc){
  }else return bad;
  const result=await rpc('ipi_ai_admin',{p_action:action,p_data:data});
  if(result?.conflict)return {status:409,body:{ok:false,message:'Data telah diubah di sesi lain. Muat ulang bagian AI sebelum menyimpan.'}};
+ if(action==='key'){let connection;try{connection=await checkKey(b.key);}catch{connection={state:'unavailable',message:'API key tersimpan, tetapi pemeriksaan koneksi belum berhasil. Coba Cek koneksi.'};}return {status:200,body:{ok:true,saved:true,connection}};}
  return {status:200,body:action==='get'?{ok:true,assistant:result}:{ok:true}};
 }

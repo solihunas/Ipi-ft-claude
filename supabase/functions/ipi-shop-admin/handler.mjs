@@ -5,7 +5,7 @@ const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9
 const origins=['https://ipi-digital.com','https://www.ipi-digital.com','https://solihunas.github.io'];
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32))).map(x=>x.toString(16).padStart(2,'0')).join('');
 function otp(){let n;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=4294000000);return String(n%1000000).padStart(6,'0');}
-export function createAdminHandler({rpc,sendCode,receipt}){
+export function createAdminHandler({rpc,sendCode,receipt,checkAIKey}){
  return async req=>{
  const origin=req.headers.get('origin'),h={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':origins.includes(origin)?origin:origins[0],'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-admin-session','Access-Control-Allow-Methods':'POST,OPTIONS','X-Content-Type-Options':'nosniff'};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:h});
@@ -31,7 +31,7 @@ export function createAdminHandler({rpc,sendCode,receipt}){
  const token=req.headers.get('x-admin-session')||'';
  if(!/^[a-f0-9]{64}$/.test(token)||!await rpc('ipi_shop_admin_session',{p_hash:await sha(token)}))return reply(401,{ok:false,message:'Sesi berakhir. Silakan masuk kembali.'});
  if(b.action==='logout'){await rpc('ipi_shop_admin_logout',{p_hash:await sha(token)});return reply(200,{ok:true});}
- if(typeof b.action==='string'&&b.action.startsWith('ai_')){const result=await assistantAdmin(b,rpc);return reply(result.status,result.body);}
+ if(typeof b.action==='string'&&b.action.startsWith('ai_')){const result=await assistantAdmin(b,rpc,checkAIKey);return reply(result.status,result.body);}
  if(b.action==='analytics'){
  const from=new Date(b.from),until=new Date(b.until);
  if(!Number.isFinite(+from)||!Number.isFinite(+until)||until<=from||until-from>100*366*86400000)return reply(400,{ok:false,message:'Periode tidak valid.'});

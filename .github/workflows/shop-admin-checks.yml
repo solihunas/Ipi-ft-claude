@@ -43,3 +43,5 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-vault-fixture.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/assistant-schema.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-database.test.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/assistant-cs-update.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-history.test.sql

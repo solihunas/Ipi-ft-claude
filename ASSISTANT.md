@@ -30,7 +30,7 @@ Tidak ada jaminan prompt injection atau halusinasi dapat dihilangkan 100%. Model
 ## Penerapan
 
 1. Terapkan `supabase/assistant-schema.sql` pada proyek website yang sama; pastikan Vault tersedia. Ini menambah data AI tanpa mengubah ledger penjualan atau sesi admin.
-2. Deploy `supabase/functions/ipi-assistant/{index.ts,handler.mjs,catalog.json}` sebagai `ipi-assistant`, `verify_jwt=false`: identitas API publik diperiksa dalam body. Endpoint chat memang publik dan hanya menerima teks terbatas. Jangan menonaktifkan JWT fungsi admin/pembayaran.
+2. Deploy `supabase/functions/ipi-assistant/{index.ts,handler.mjs,transport.mjs,catalog.json}` sebagai `ipi-assistant`, `verify_jwt=false`: identitas API publik diperiksa dalam body. Endpoint chat memang publik dan hanya menerima teks terbatas. Jangan menonaktifkan JWT fungsi admin/pembayaran.
 3. Deploy ulang `ipi-shop-admin` dengan `index.ts`, `handler.mjs`, `ai-admin.mjs` dan JWT tetap aktif. Semua tindakan `ai_*` memerlukan sesi admin server yang sah.
 4. Publikasikan frontend dan asset baru. Koneksi DeepSeek tidak aktif secara bawaan; isi key dan aktifkan dari admin.
 

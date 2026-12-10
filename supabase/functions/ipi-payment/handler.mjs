@@ -80,13 +80,16 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    const validText=(x,min,max)=>typeof x==='string'&&x.trim().length>=min&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
    if(!product||!method||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(o.orderId)||
      !Number.isInteger(o.uniqueCode)||o.uniqueCode<100||o.uniqueCode>999||
-     !validText(o.nama,2,80)||!validText(o.contact,6,100)||!validText(o.pesan,0,180))throw new Error('invalid');
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.contact)&&!/^\+?[\d ()-]{8,25}$/.test(o.contact))throw new Error('invalid');
+     !validText(o.nama,2,80)||!validText(o.contact,5,100)||!validText(o.pesan,0,180))throw new Error('invalid');
+   const email=o.contact.trim(),whatsapp=o.whatsapp===undefined?'':o.whatsapp;
+   if(!/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(email))return reply(400,{ok:false,message:'Email pembeli wajib diisi dengan alamat email yang valid. Nomor WhatsApp hanya boleh di kolom WhatsApp opsional.'});
+   if(!validText(whatsapp,0,25)||(whatsapp.trim()!==''&&(!/^\+?[0-9 ()-]{8,25}$/.test(whatsapp.trim())||whatsapp.replace(/\D/g,'').length<8||whatsapp.replace(/\D/g,'').length>15)))return reply(400,{ok:false,message:'Nomor WhatsApp tidak valid. Isi 8–15 digit atau kosongkan kolom opsional ini.'});
    const file=form.get('receipt');if(!(file instanceof Blob)||file.size===0||file.size>MAX_FILE)throw new Error('invalid');
    const bytes=new Uint8Array(await file.arrayBuffer());const type=imageType(bytes);
    if(!type||file.type!==type)throw new Error('invalid');
    // Prices, product names, destination and chat ID never come from the caller.
    const normalized={orderId:o.orderId,pid:String(o.pid),uniqueCode:o.uniqueCode,nama:o.nama.trim(),contact:o.contact.trim(),pesan:o.pesan.trim(),method:o.method};
+   if(whatsapp.trim())normalized.whatsapp=whatsapp.trim();
    const fingerprint=await hash(JSON.stringify(normalized)+await hash(bytes));
    const config=await rpc('ipi_shop_config',{});
    const token=config?.ipi_shop_telegram_token,chat=config?.ipi_shop_telegram_chat;
@@ -100,7 +103,8 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    reserved=true;
    const caption=[
     '🛒 PESANAN BARU — IPI Digital','🧾 ID: '+orderId,
-    '📦 Produk: '+product.name,'👤 Nama: '+normalized.nama,'📱 WA/Email: '+normalized.contact,
+    '📦 Produk: '+product.name,'👤 Nama: '+normalized.nama,'📧 Email: '+normalized.contact,
+    normalized.whatsapp?'📱 WhatsApp (opsional): '+normalized.whatsapp:'',
     '💳 Metode: '+method.name+' — '+method.number+' (a.n. '+method.holder+')',
     '💰 Total: '+(method.type==='crypto'?Math.round(product.price/12000)+' USDT':rp(product.price+o.uniqueCode)+' (kode #'+o.uniqueCode+')'),
     normalized.pesan?'📝 Catatan: '+normalized.pesan:'',
@@ -116,7 +120,7 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    await storeReceipt(receiptPath,bytes,type);
    await rpc('ipi_shop_record_order',{p_order:{
     order_id:orderId,product_id:String(o.pid),product_name:product.name,
-    customer_name:normalized.nama,contact:normalized.contact,note:normalized.pesan,
+    customer_name:normalized.nama,contact:normalized.contact,whatsapp:normalized.whatsapp||'',note:normalized.pesan,
     method:{...method,id:o.method},currency:method.type==='crypto'?'USDT':'IDR',
     expected_amount:method.type==='crypto'?Math.round(product.price/12000):product.price+o.uniqueCode,
     receipt_path:receiptPath,is_test:/^(UJI|TEST)\b/i.test(normalized.nama)

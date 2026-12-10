@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../bayar.html',import.meta.url),'utf8');
 const submit=html.split('// ── Submit ──')[1].split('</script>')[0];
 function checkout({fail=false,prepareFails=false}={}){
- const elements={payForm:{addEventListener:(_,fn)=>{elements.submit=fn;}},submitBtn:{disabled:false,classList:{add(){},remove(){}}},submitError:{hidden:true,textContent:''},namaInput:{value:'UJI BROWSER'},contactInput:{value:'082220761257'},pesanInput:{value:''}};
+ const elements={payForm:{addEventListener:(_,fn)=>{elements.submit=fn;}},submitBtn:{disabled:false,classList:{add(){},remove(){}}},submitError:{hidden:true,textContent:''},namaInput:{value:'UJI BROWSER'},contactInput:{value:'buyer@example.com'},whatsappInput:{value:''},pesanInput:{value:''}};
  const values=new Map();const calls=[];
  const ctx={document:{getElementById:id=>elements[id]||null},submitting:false,
  validateForm(){elements.submitBtn.disabled=ctx.submitting;},isEn:()=>false,currentAmount:()=>{if(prepareFails)throw Error('Persiapan gagal');return {value:50123,display:'Rp 50.123'};},

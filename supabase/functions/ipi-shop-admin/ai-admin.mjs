@@ -4,8 +4,8 @@ export async function assistantAdmin(b,rpc,checkKey=async()=>({state:'unavailabl
  const bad={status:400,body:{ok:false,message:'Periksa isi dan panjang pengaturan AI.'}};
  let action,data={};
  if(b.action==='ai_history'){
- if((b.search!==undefined&&!text(b.search,0,100))||(b.source&&!['ai','faq','guide','catalog','scope','unanswered','fallback','pending'].includes(b.source))||(b.page!==undefined&&(!Number.isInteger(b.page)||b.page<1||b.page>100000)))return bad;
- const history=await rpc('ipi_ai_history',{p_search:b.search||'',p_source:b.source||'',p_page:b.page||1});return {status:200,body:{ok:true,history}};
+ if((b.class&&!['real','test','unreviewed'].includes(b.class))||(b.search!==undefined&&!text(b.search,0,100))||(b.source&&!['ai','faq','guide','catalog','scope','unanswered','fallback','pending'].includes(b.source))||(b.page!==undefined&&(!Number.isInteger(b.page)||b.page<1||b.page>100000)))return bad;
+ const history=await rpc('ipi_ops_ai_history',{p_search:b.search||'',p_source:b.source||'',p_page:b.page||1,p_class:b.class||''});return {status:200,body:{ok:true,history}};
  }
  if(b.action==='ai_test'){const connection=await checkKey();return {status:200,body:{ok:true,connection}};}
  if(b.action==='ai_get')action='get';

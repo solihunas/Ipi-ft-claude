@@ -1,0 +1,31 @@
+begin;
+set local role service_role;
+do $$declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();c uuid:=gen_random_uuid();d uuid:=gen_random_uuid();n integer;r jsonb;t uuid;begin
+ if has_function_privilege('anon','public.ipi_tg_config()','execute')or has_function_privilege('authenticated','public.ipi_tg_confirm(uuid,text,text,boolean)','execute')or has_table_privilege('anon','ipi_payment_private.telegram_intents','select')then raise exception 'telegram privileged access exposed';end if;
+ if length(public.ipi_tg_config()->>'webhook_secret')<>64 then raise exception 'missing webhook secret';end if;
+ for n in 1..4 loop
+ perform public.ipi_shop_reserve((array[a,b,c,d])[n],'tg-test-'||n,'tg-ip-'||n);
+ perform public.ipi_shop_record_order(jsonb_build_object('order_id',(array[a,b,c,d])[n],'product_id','1','product_name','Test product','customer_name','Test buyer','contact','buyer@example.com','note','','method','{}'::jsonb,'currency','IDR','expected_amount',50123,'receipt_path','tg-test.png','is_test',true));
+ end loop;
+ r:=public.ipi_tg_intent(a,'approve','attacker','987654321',101);if r->>'error' is distinct from 'forbidden'then raise exception 'wrong actor authorized';end if;
+ r:=public.ipi_tg_intent(a,'approve','987654321','group',101);if r->>'error' is distinct from 'forbidden'then raise exception 'wrong chat authorized';end if;
+ r:=public.ipi_tg_intent(a,'approve','987654321','987654321',101);t:=(r->>'id')::uuid;
+ if(select payment_status from ipi_payment_private.orders where order_id=a)<>'pending'then raise exception 'preview approved order';end if;
+ r:=public.ipi_tg_confirm(t,'attacker','987654321');if r->>'error' is distinct from 'forbidden'then raise exception 'forged confirm actor';end if;
+ r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'state' is distinct from 'updated'then raise exception 'approval failed %',r;end if;
+ if(select received_amount from ipi_payment_private.orders where order_id=a)<>50123 then raise exception 'approval amount wrong';end if;
+ if exists(select 1 from ipi_payment_private.mail_jobs where order_id=a)then raise exception 'manual approval sent mail';end if;
+ r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'state' is distinct from 'already'then raise exception 'duplicate confirmation';end if;
+ if(select count(*)from ipi_payment_private.order_audit where order_id=a and action='approve')<>1 then raise exception 'duplicate audit';end if;
+ r:=public.ipi_tg_intent(b,'reject','987654321','987654321',102);t:=(r->>'id')::uuid;perform public.ipi_tg_confirm(t,'987654321','987654321',true);r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'state' is distinct from 'cancelled'then raise exception 'cancelled confirmation applied';end if;
+ r:=public.ipi_tg_intent(b,'approve','987654321','987654321',102);t:=(r->>'id')::uuid;perform public.ipi_shop_admin_update(b,1,'reject');r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'error' is distinct from 'conflict'then raise exception 'stale confirmation applied';end if;
+ r:=public.ipi_tg_intent(c,'reject','987654321','987654321',103);t:=(r->>'id')::uuid;update ipi_payment_private.telegram_intents set expires_at=now()-interval '1 minute'where id=t;r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'error' is distinct from 'expired'then raise exception 'expired confirmation applied';end if;
+ r:=public.ipi_tg_intent(d,'approve_send','987654321','987654321',104);t:=(r->>'id')::uuid;r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'error' is distinct from 'not_configured'then raise exception 'email setup guard failed';end if;
+ if(select payment_status from ipi_payment_private.orders where order_id=d)<>'pending'then raise exception 'email setup failure approved payment';end if;
+ perform public.ipi_mail_admin('key',jsonb_build_object('key','re_TEST0000000000000000'));update ipi_payment_private.mail_settings set enabled=true where id;update ipi_payment_private.mail_templates set enabled=true,body='Your product access'where product_id='1';
+ r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'state' is distinct from 'email'then raise exception 'approve send failed %',r;end if;
+ if not exists(select 1 from ipi_payment_private.mail_jobs where order_id=d)then raise exception 'missing email job';end if;
+ r:=public.ipi_tg_confirm(t,'987654321','987654321');if r->>'state' is distinct from 'email'then raise exception 'email recovery blocked';end if;
+ if public.ipi_tg_update(901234567)<>'reserved'or public.ipi_tg_update(901234567)<>'busy'then raise exception 'duplicate update not leased';end if;perform public.ipi_tg_update(901234567,true);if public.ipi_tg_update(901234567)<>'done'then raise exception 'completed update replayed';end if;
+end $$;
+rollback;

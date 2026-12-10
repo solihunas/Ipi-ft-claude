@@ -7,7 +7,7 @@ const base={orderId:'12345678-1234-4123-8123-123456789abc',pid:'1',uniqueCode:12
 const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
 function harness({state='reserved',send='ok'}={}){
  let calls=[];
- const handler=createHandler({catalog,rpc:async(name,args)=>{calls.push({name,args});if(name==='ipi_shop_config')return {ipi_shop_telegram_token:'SECRET_TOKEN',ipi_shop_telegram_chat:'PRIVATE_CHAT'};if(name==='ipi_shop_reserve')return state;},storeReceipt:async(path,bytes,type)=>{calls.push({name:'storage',path,size:bytes.length,type});},telegram:async(token,form)=>{calls.push({name:'telegram',token,caption:form.get('caption'),chat:form.get('chat_id')});if(send==='timeout')throw new Error('https://telegram/SECRET_TOKEN');return {ok:send==='ok'};}});
+ const handler=createHandler({catalog,rpc:async(name,args)=>{calls.push({name,args});if(name==='ipi_shop_config')return {ipi_shop_telegram_token:'SECRET_TOKEN',ipi_shop_telegram_chat:'PRIVATE_CHAT'};if(name==='ipi_shop_reserve')return state;},storeReceipt:async(path,bytes,type)=>{calls.push({name:'storage',path,size:bytes.length,type});},telegram:async(token,form)=>{calls.push({name:'telegram',token,caption:form.get('caption'),chat:form.get('chat_id'),markup:JSON.parse(form.get('reply_markup'))});if(send==='timeout')throw new Error('https://telegram/SECRET_TOKEN');return {ok:send==='ok'};}});
  return {handler,calls};
 }
 function request(order=base,bytes=png,origin='https://www.ipi-digital.com'){
@@ -37,3 +37,5 @@ test('QRIS, crypto networks and promo prices match checkout',async()=>{
   const h=harness();assert.equal((await h.handler(request({...base,pid,method}))).status,200);assert.match(h.calls.find(x=>x.name==='telegram').caption,expected);
  }
 });
+
+test('order notification includes callback buttons without granting browser payment authority',async()=>{const h=harness();await h.handler(request());const markup=h.calls.find(c=>c.name==='telegram').markup;const buttons=markup.inline_keyboard.flat();assert.equal(buttons[0].callback_data,'ip1:a:'+base.orderId);assert.equal(buttons[1].callback_data,'ip1:e:'+base.orderId);for(const b of buttons.filter(b=>b.callback_data))assert.ok(Buffer.byteLength(b.callback_data)<=64);});

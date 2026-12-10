@@ -109,6 +109,7 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    ].filter(Boolean).join('\n');
    if(caption.length>1024)throw new Error('invalid');
    const out=new FormData();out.append('chat_id',chat);out.append('caption',caption);
+   out.append('reply_markup',JSON.stringify({inline_keyboard:[[{text:'✅ Konfirmasi saja',callback_data:'ip1:a:'+orderId}],[{text:'📧 Konfirmasi & kirim email',callback_data:'ip1:e:'+orderId},{text:'❌ Tolak bukti',callback_data:'ip1:r:'+orderId}],[{text:'Buka admin website',url:'https://ipi-digital.com/admin.html#orders'}]]}));
    out.append('document',new Blob([bytes],{type}),'bukti-'+orderId+'.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[type]));
    const extension=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[type]);
    const receiptPath=orderId+'.'+extension;

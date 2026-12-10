@@ -49,3 +49,6 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/email-database.test.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/email-settings-fix.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/email-settings.test.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/telegram-fixture.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/telegram-admin.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/telegram-database.test.sql

@@ -18,7 +18,7 @@ function harness(overrides={}){
 }
 const req=(body,session=token,origin='https://ipi-digital.com')=>new Request('https://api.example',{method:'POST',headers:{origin,...(session?{'x-admin-session':session}:{})},body:JSON.stringify(body)});
 test('anonymous callers cannot read admin data or private receipts',async()=>{
- for(const action of ['dashboard','analytics','order','receipt','update','logout','ai_get','ai_save','ai_settings','ai_key','ai_archive','ai_history','ai_test']){
+ for(const action of ['dashboard','analytics','order','receipt','update','logout','ai_get','ai_save','ai_settings','ai_key','ai_archive','ai_history','ai_test','mail_get','mail_key','mail_settings','mail_template','mail_test','mail_send']){
  const h=harness();assert.equal((await h.handler(req({action,id},''))).status,401);assert.equal(h.calls.length,0);
  }
 });
@@ -27,7 +27,7 @@ test('valid-looking but expired session is checked server-side',async()=>{
 });
 test('origin whitelist, bounded body and malformed JSON are enforced',async()=>{
  const h=harness();assert.equal((await h.handler(req({},token,'https://attacker.example'))).status,403);
- const r=await h.handler(new Request('https://api.example',{method:'POST',headers:{origin:'https://ipi-digital.com'},body:'a'.repeat(8193)}));assert.equal(r.status,413);
+ const r=await h.handler(new Request('https://api.example',{method:'POST',headers:{origin:'https://ipi-digital.com'},body:'a'.repeat(32769)}));assert.equal(r.status,413);
  const bad=await h.handler(new Request('https://api.example',{method:'POST',headers:{origin:'https://ipi-digital.com'},body:'{'}));assert.equal(bad.status,400);
 });
 test('OTP is sent only to fixed Telegram destination and never returned to browser',async()=>{

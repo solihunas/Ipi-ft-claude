@@ -47,3 +47,5 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/assistant-history.test.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/email-delivery.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/email-database.test.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/email-settings-fix.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/email-settings.test.sql

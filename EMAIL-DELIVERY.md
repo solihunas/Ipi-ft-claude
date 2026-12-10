@@ -13,3 +13,7 @@ One persistent job per order, an expiring exclusive lease, and Resend's stable `
 Deploy `supabase/email-delivery.sql` after existing shop/assistant migrations. Upload all files in `supabase/functions/ipi-shop-admin` (including email-admin.mjs and catalog.json) with JWT verification enabled. The existing session check remains mandatory for every `mail_*` action. Publish static admin, checkout and cache-busted assets after the API and schema are ready.
 
 Validation: Node tests cover input boundaries, auth, credentials, provider error classification, frozen server payload use, manual approval separation and existing regressions. PostgreSQL CI validates private role permissions/RLS, atomic approval, snapshots, leases, retries and the ambiguous-result cutoff. A real sender test requires the owner to enter their key through the admin UI. No real email is sent during CI.
+
+
+## Save and test feedback
+The top and bottom “Simpan semua perubahan” buttons atomically save settings, edited product drafts, and an optional replacement key with version checks before any writes. The email test saves these changes first; it does not require order sending to be enabled. Specific provider errors map to safe local descriptions/codes without echoing raw provider content or credentials. The most recent test result is retained privately in mail_settings.last_test. Apply email-settings-fix.sql after email-delivery.sql.

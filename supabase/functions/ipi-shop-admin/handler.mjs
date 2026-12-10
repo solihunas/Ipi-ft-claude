@@ -16,7 +16,7 @@ export function createAdminHandler({rpc,sendCode,receipt,checkAIKey,catalog={},s
  try{
  const reader=req.body?.getReader();if(!reader)return reply(400,{ok:false,message:'Form kosong.'});
  let size=0;const chunks=[];
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>32768){await reader.cancel();return reply(413,{ok:false,message:'Permintaan terlalu besar.'});}chunks.push(value);}
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return reply(413,{ok:false,message:'Permintaan terlalu besar.'});}chunks.push(value);}
  let b;try{b=JSON.parse(await new Blob(chunks).text());}catch{return reply(400,{ok:false,message:'Data tidak valid.'});}
  if(b.action==='login_request'){
  const challenge=crypto.randomUUID(),code=otp();

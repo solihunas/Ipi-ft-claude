@@ -50,7 +50,7 @@ declare t ipi_payment_private.telegram_intents;o ipi_payment_private.orders;r js
  if t.expires_at<=now()then return jsonb_build_object('error','expired');end if;
  if t.state='cancelled'then return jsonb_build_object('state','cancelled');end if;
  if t.state='done'then
- if t.action in('approve_send','retry_email')and o.payment_status='paid'and not p_cancelthen return jsonb_build_object('state','email','order',to_jsonb(o),'source_message_id',t.source_message_id);end if;
+ if t.action in('approve_send','retry_email')and o.payment_status='paid'and not p_cancel then return jsonb_build_object('state','email','order',to_jsonb(o),'source_message_id',t.source_message_id);end if;
  return jsonb_build_object('state','already','order',to_jsonb(o),'source_message_id',t.source_message_id);
  end if;
  if p_cancel then update ipi_payment_private.telegram_intents set state='cancelled'where id=p_id;return jsonb_build_object('state','cancelled');end if;

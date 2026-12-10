@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHandler} from '../supabase/functions/ipi-payment/handler.mjs';
 const catalog=JSON.parse(readFileSync(new URL('../supabase/functions/ipi-payment/catalog.json',import.meta.url)));
-const base={orderId:'12345678-1234-4123-8123-123456789abc',pid:'1',uniqueCode:123,nama:'Uji Sistem',contact:'081234567890',pesan:'',method:'dana'};
+const base={orderId:'12345678-1234-4123-8123-123456789abc',pid:'1',uniqueCode:123,nama:'Uji Sistem',contact:'buyer@example.com',pesan:'',method:'dana'};
 const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
 function harness({state='reserved',send='ok'}={}){
  let calls=[];
@@ -39,3 +39,8 @@ test('QRIS, crypto networks and promo prices match checkout',async()=>{
 });
 
 test('order notification includes callback buttons without granting browser payment authority',async()=>{const h=harness();await h.handler(request());const markup=h.calls.find(c=>c.name==='telegram').markup;const buttons=markup.inline_keyboard.flat();assert.equal(buttons[0].callback_data,'ip1:a:'+base.orderId);assert.equal(buttons[1].callback_data,'ip1:e:'+base.orderId);for(const b of buttons.filter(b=>b.callback_data))assert.ok(Buffer.byteLength(b.callback_data)<=64);});
+
+test('new orders require an email; WhatsApp is optional and never replaces the delivery address',async()=>{for(const contact of ['081234567890','+628123456789','buyer@example.com;other@example.com']){const h=harness();assert.equal((await h.handler(request({...base,contact}))).status,400);assert.equal(h.calls.length,0);}const h=harness();assert.equal((await h.handler(request({...base,whatsapp:'+62 812-3456-7890'}))).status,200);const row=h.calls.find(c=>c.name==='ipi_shop_record_order').args.p_order;assert.equal(row.contact,'buyer@example.com');assert.equal(row.whatsapp,'+62 812-3456-7890');assert.match(h.calls.find(c=>c.name==='telegram').caption,/WhatsApp.*62 812/);});
+test('optional WhatsApp may be omitted but malformed numbers are rejected',async()=>{for(const whatsapp of ['not a number','--- --- ---','+12345678901234567890',12345]){const h=harness();assert.equal((await h.handler(request({...base,whatsapp}))).status,400);assert.equal(h.calls.length,0);}const h=harness();assert.equal((await h.handler(request())).status,200);assert.equal(h.calls.find(c=>c.name==='ipi_shop_record_order').args.p_order.whatsapp,'');});
+
+test('blank optional WhatsApp preserves the existing request fingerprint; filled WhatsApp is included',async()=>{const fingerprints=[];for(const fields of [{},{whatsapp:''},{whatsapp:'+62 812 3456 789'}]){const h=harness();await h.handler(request({...base,...fields}));fingerprints.push(h.calls.find(c=>c.name==='ipi_shop_reserve').args.p_payload_hash);}assert.equal(fingerprints[0],fingerprints[1]);assert.notEqual(fingerprints[0],fingerprints[2]);});

@@ -268,7 +268,7 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
 .submit-btn .btn-spinner{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
 .submit-btn.loading .btn-spinner{display:block;}
 @keyframes spin{to{transform:rotate(360deg);}}
-</style>
+.form-hint{font-size:12px;line-height:1.6;color:#7b7287;margin:8px 0 0}.optional{font-weight:400;color:#82778e}</style>
 <link rel="stylesheet" href="lite.css?v=lite1">
 <link rel="stylesheet" href="assistant.css?v=polish1">
 </head>
@@ -309,10 +309,16 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
       <input type="text" id="namaInput" maxlength="80" class="form-input" placeholder="Masukkan nama Anda" data-i18n-placeholder="pay.namaPh">
     </div>
 
-    <!-- WA / Email -->
+    <!-- Required delivery email; separate optional WhatsApp -->
     <div class="form-group">
-      <label class="form-label" data-i18n="pay.contactLbl">Email <span class="req">*</span></label>
+      <label class="form-label" for="contactInput" data-i18n="pay.contactLbl">Email <span class="req">*</span></label>
       <input type="email" id="contactInput" autocomplete="email" inputmode="email" required maxlength="100" class="form-input" placeholder="nama@email.com" data-i18n-placeholder="pay.contactPh">
+      <p class="form-hint" data-i18n="pay.emailHint">Produk akan dikirim ke email ini setelah pembayaran dikonfirmasi. Pastikan alamatnya benar.</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="whatsappInput" data-i18n="pay.waLbl">WhatsApp <span class="optional">(opsional)</span></label>
+      <input type="tel" id="whatsappInput" autocomplete="tel" inputmode="tel" maxlength="25" class="form-input" placeholder="+62 8xx xxxx xxxx" data-i18n-placeholder="pay.waPh">
+      <p class="form-hint" data-i18n="pay.waHint">Untuk bantuan komunikasi saja. Pengiriman otomatis tetap melalui email.</p>
     </div>
 
     <!-- Metode -->
@@ -482,6 +488,10 @@ window.I18N = Object.assign(window.I18N||{}, {
   'pay.namaLbl': {id:'Nama Lengkap <span class="req">*</span>', en:'Full Name <span class="req">*</span>'},
   'pay.namaPh': {id:'Masukkan nama Anda', en:'Enter your name'},
   'pay.contactLbl': {id:'Email <span class="req">*</span>', en:'Email <span class="req">*</span>'},
+  'pay.emailHint': {id:'Produk akan dikirim ke email ini setelah pembayaran dikonfirmasi. Pastikan alamatnya benar.',en:'Your product will be sent to this email after payment is confirmed. Please check the address carefully.'},
+  'pay.waLbl': {id:'WhatsApp <span class="optional">(opsional)</span>',en:'WhatsApp <span class="optional">(optional)</span>'},
+  'pay.waPh': {id:'+62 8xx xxxx xxxx',en:'+country code and phone number'},
+  'pay.waHint': {id:'Untuk bantuan komunikasi saja. Pengiriman otomatis tetap melalui email.',en:'For support contact only. Automatic product delivery is always by email.'},
   'pay.contactPh': {id:'nama@email.com', en:'name@email.com'},
   'pay.metodeLbl': {id:'Metode Pembayaran <span class="req">*</span>', en:'Payment Method <span class="req">*</span>'},
   'pay.csPlaceholder': {id:'Pilih metode pembayaran', en:'Select a payment method'},
@@ -805,14 +815,15 @@ document.getElementById('qrisLightbox').addEventListener('click',function(e){
 });
 
 // ── Form validation ──
-['namaInput','contactInput'].forEach(function(id){
+['namaInput','contactInput','whatsappInput'].forEach(function(id){
   document.getElementById(id).addEventListener('input',validateForm);
 });
 
 function validateForm(){
   const nama=document.getElementById('namaInput').value.trim();
   const contact=document.getElementById('contactInput').value.trim();
-  const ok=nama.length>=2&&/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(contact)&&selectedMethod&&uploadedFile&&!submitting;
+  const whatsapp=document.getElementById('whatsappInput').value.trim();
+  const ok=nama.length>=2&&/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(contact)&&(whatsapp===''||(/^\+?[0-9 ()-]{8,25}$/.test(whatsapp)&&whatsapp.replace(/\D/g,'').length>=8&&whatsapp.replace(/\D/g,'').length<=15))&&selectedMethod&&uploadedFile&&!submitting;
   document.getElementById('submitBtn').disabled=!ok;
 }
 
@@ -848,6 +859,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   const en=isEn();
   const nama=document.getElementById('namaInput').value.trim();
   const contact=document.getElementById('contactInput').value.trim();
+  const whatsapp=document.getElementById('whatsappInput').value.trim();
   const pesan=document.getElementById('pesanInput').value.trim();
   const amt=currentAmount();
   const name=en&&product.name_en?product.name_en:product.name;
@@ -857,7 +869,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
     currency: useCrypto()?'USDT':'IDR',
     finalPrice:amt.value, finalPriceDisplay:amt.display,
     basePrice:product.price, uniqueCode: useCrypto()?null:uniqueCode,
-    nama,contact,pesan,
+    nama,contact,whatsapp,pesan,
     method:selectedMethod.name,
     methodNumber:selectedMethod.number,
     methodHolder:selectedMethod.holder,
@@ -865,7 +877,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   };
 
     const form=new FormData();
-    form.append('order',JSON.stringify({orderId:order.orderId,pid,uniqueCode,nama,contact,pesan,method:selectedMethod.value}));
+    form.append('order',JSON.stringify({orderId:order.orderId,pid,uniqueCode,nama,contact,whatsapp,pesan,method:selectedMethod.value}));
     form.append('receipt',uploadedFile,uploadedFile.name);
     const response=await fetch(window.IPI_PAYMENT.endpoint,{
       method:'POST',headers:{Authorization:'Bearer '+window.IPI_PAYMENT.anonKey},

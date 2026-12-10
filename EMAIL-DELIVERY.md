@@ -2,7 +2,7 @@
 
 Admin → Pengiriman Produk uses the fixed sender `IPI Digital <orders@ipi-digital.com>`. Verify this domain in Resend, save a Resend sending API key in the password field, send a test to an address you own, fill each product's subject/body and enable that template, then enable delivery globally. Nothing sends on key/template save. Empty templates start disabled. Keys live in Supabase Vault and cannot be read back through admin. Product email content stays in private mail tables and is never included in the public assistant context.
 
-New checkout forms request a valid email in both languages. The payment backend still accepts older WhatsApp-based submissions for compatibility; automatic email refuses those orders, while manual approval continues to work.
+New checkout forms request a valid email in both languages. New payment submissions also require a valid email at the server boundary. WhatsApp is a separate optional field for support contact, never an email recipient. Previously stored phone-based orders retain their original contact and manual processing; automatic delivery still refuses those legacy phone-only contacts.
 
 The order dialog provides `Konfirmasi saja` (existing manual approval) and `Konfirmasi & kirim email`. Preparation validates configuration, template and recipient, then snapshots a plain-text payload and approves payment in the same transaction. If preparation fails, payment stays pending. If Resend fails after approval, payment remains approved and email remains undelivered. A paid undelivered order can send/retry the same snapshot from the dialog.
 

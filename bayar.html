@@ -311,8 +311,8 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
 
     <!-- WA / Email -->
     <div class="form-group">
-      <label class="form-label" data-i18n="pay.contactLbl">WhatsApp / Email <span class="req">*</span></label>
-      <input type="text" id="contactInput" maxlength="100" class="form-input" placeholder="08xx-xxxx / nama@email.com" data-i18n-placeholder="pay.contactPh">
+      <label class="form-label" data-i18n="pay.contactLbl">Email <span class="req">*</span></label>
+      <input type="email" id="contactInput" autocomplete="email" inputmode="email" required maxlength="100" class="form-input" placeholder="nama@email.com" data-i18n-placeholder="pay.contactPh">
     </div>
 
     <!-- Metode -->
@@ -481,8 +481,8 @@ window.I18N = Object.assign(window.I18N||{}, {
   'pay.subtitle': {id:'Isi form di bawah setelah melakukan transfer', en:'Fill in the form below after sending your payment'},
   'pay.namaLbl': {id:'Nama Lengkap <span class="req">*</span>', en:'Full Name <span class="req">*</span>'},
   'pay.namaPh': {id:'Masukkan nama Anda', en:'Enter your name'},
-  'pay.contactLbl': {id:'WhatsApp / Email <span class="req">*</span>', en:'WhatsApp / Email <span class="req">*</span>'},
-  'pay.contactPh': {id:'08xx-xxxx / nama@email.com', en:'WhatsApp number / name@email.com'},
+  'pay.contactLbl': {id:'Email <span class="req">*</span>', en:'Email <span class="req">*</span>'},
+  'pay.contactPh': {id:'nama@email.com', en:'name@email.com'},
   'pay.metodeLbl': {id:'Metode Pembayaran <span class="req">*</span>', en:'Payment Method <span class="req">*</span>'},
   'pay.csPlaceholder': {id:'Pilih metode pembayaran', en:'Select a payment method'},
   'pay.instrTitle': {id:'Detail Transfer', en:'Transfer Details'},
@@ -812,7 +812,7 @@ document.getElementById('qrisLightbox').addEventListener('click',function(e){
 function validateForm(){
   const nama=document.getElementById('namaInput').value.trim();
   const contact=document.getElementById('contactInput').value.trim();
-  const ok=nama.length>=2&&contact.length>=6&&selectedMethod&&uploadedFile&&!submitting;
+  const ok=nama.length>=2&&/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(contact)&&selectedMethod&&uploadedFile&&!submitting;
   document.getElementById('submitBtn').disabled=!ok;
 }
 

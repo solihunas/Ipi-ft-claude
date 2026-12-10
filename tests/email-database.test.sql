@@ -1,0 +1,38 @@
+begin;
+set local role service_role;
+do $$declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();c uuid:=gen_random_uuid();r jsonb;j jsonb;lease uuid;payload jsonb;n integer;begin
+ if has_function_privilege('anon','public.ipi_mail_secret()','execute')or has_function_privilege('authenticated','public.ipi_mail_prepare(uuid,integer,boolean,numeric)','execute')or has_table_privilege('anon','ipi_payment_private.mail_templates','select')then raise exception 'mail secrets exposed';end if;
+ if not(select relrowsecurity from pg_class where oid='ipi_payment_private.mail_jobs'::regclass)then raise exception 'RLS missing';end if;
+ for n in 1..3 loop
+ perform public.ipi_shop_reserve((array[a,b,c])[n],'email-test-'||n,'email-ip-'||n);
+ perform public.ipi_shop_record_order(jsonb_build_object('order_id',(array[a,b,c])[n],'product_id','1','product_name','SQL product','customer_name','Alex','contact',case when n=2 then '+628123456789'else 'buyer@example.com'end,'method','{}'::jsonb,'currency','IDR','expected_amount',50000,'receipt_path','email-test.png','is_test',true));
+ end loop;
+ r:=public.ipi_mail_prepare(a,1,true,50000);if r->>'error'<>'not_configured'or(select payment_status from ipi_payment_private.orders where order_id=a)<>'pending'then raise exception 'unconfigured approval mutated order';end if;
+ perform public.ipi_mail_admin('key',jsonb_build_object('key','re_TEST00000000000000000'));
+ r:=public.ipi_mail_admin('get');if not(r->>'key_configured')::boolean or r::text like '%re_TEST%'then raise exception 'key config/echo';end if;
+ perform public.ipi_mail_admin('settings','{"enabled":true,"reply_to":"support@example.com","version":1}');
+ r:=public.ipi_mail_prepare(a,1,true,50000);if r->>'error'<>'template_required'then raise exception 'empty template allowed';end if;
+ perform public.ipi_mail_admin('template',jsonb_build_object('product_id','1','subject','Your {product_name}','body','Hi {customer_name}, order {order_id}. Access https://example.com/product','enabled',true,'version',1));
+ r:=public.ipi_mail_prepare(b,1,true,50000);if r->>'error'<>'email_required'then raise exception 'phone address allowed';end if;
+ r:=public.ipi_mail_prepare(a,1,true,50000);if r->>'state'<>'prepared'then raise exception 'prepare failed %',r;end if;
+ if(select payment_status from ipi_payment_private.orders where order_id=a)<>'paid'or(select delivered_at from ipi_payment_private.orders where order_id=a)is not null then raise exception 'approval/delivery incorrect';end if;
+ j:=public.ipi_mail_claim(a);if j->>'state'<>'claimed'then raise exception 'claim failed';end if;lease:=(j->>'lease')::uuid;payload:=j->'payload';
+ if payload->>'text'not like '%Hi Alex, order %'or payload->>'from'<>'IPI Digital <orders@ipi-digital.com>'then raise exception 'personalization/sender wrong';end if;
+ r:=public.ipi_mail_claim(a);if r->>'state'<>'busy'then raise exception 'duplicate concurrent send';end if;
+ perform public.ipi_mail_finish(a,gen_random_uuid(),'accepted','fake-id','');if(select state from ipi_payment_private.mail_jobs where order_id=a)<>'sending'then raise exception 'wrong lease overwrote status';end if;
+ perform public.ipi_mail_finish(a,lease,'unknown','','Disconnected');if(select delivered_at from ipi_payment_private.orders where order_id=a)is not null then raise exception 'unknown marked delivered';end if;
+ update ipi_payment_private.mail_jobs set last_attempt_at=now()-interval '3 minutes'where order_id=a;
+ perform public.ipi_mail_admin('template',jsonb_build_object('product_id','1','subject','Changed','body','New content','enabled',true,'version',2));
+ r:=public.ipi_mail_prepare(a,2,false,null);j:=public.ipi_mail_claim(a);if j->'payload'<>payload then raise exception 'retry payload changed';end if;
+ perform public.ipi_mail_finish(a,(j->>'lease')::uuid,'accepted','provider-test','Accepted');
+ if(select delivered_at from ipi_payment_private.orders where order_id=a)is null then raise exception 'accepted not recorded';end if;
+ r:=public.ipi_mail_prepare(a,1,true,50000);if r->>'state'<>'accepted'then raise exception 'accepted resend not blocked';end if;
+ r:=public.ipi_mail_claim(a);if r->>'state'<>'accepted'then raise exception 'accepted reclaim not blocked';end if;
+ r:=public.ipi_mail_prepare(c,1,true,50000);j:=public.ipi_mail_claim(c);perform public.ipi_mail_finish(c,(j->>'lease')::uuid,'unknown','','');
+ update ipi_payment_private.mail_jobs set first_attempt_at=now()-interval '25 hours',last_attempt_at=now()-interval '3 minutes'where order_id=c;
+ r:=public.ipi_mail_claim(c);if r->>'error'<>'review_required'then raise exception 'expired idempotency unsafe';end if;
+ if public.ipi_shop_admin_update(b,1,'approve',50000)<>'ok'then raise exception 'manual phone approval failed';end if;
+ if exists(select 1 from ipi_payment_private.mail_jobs where order_id=b)then raise exception 'manual approval created mail';end if;
+ raise notice 'Email permissions, approval atomicity, frozen payloads, replay guards and retry window passed';
+end $$;
+rollback;

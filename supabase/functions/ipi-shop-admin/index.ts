@@ -1,3 +1,4 @@
+import catalog from './catalog.json' with {type:'json'};
 
 import {checkDeepSeekKey} from './provider-check.mjs';
 import {createAdminHandler} from './handler.mjs';
@@ -17,4 +18,4 @@ const receipt=(path:string)=>{
  return fetch(base+'/storage/v1/object/authenticated/ipi-shop-receipts/'+path,{headers:auth,signal:AbortSignal.timeout(20000)});
 };
 const checkAIKey=async(submitted?:string)=>{const providerKey=submitted||(await rpc('ipi_ai_context',{p_session:'admin-connection-check',p_ip:'admin-connection-check'}))?.key;return checkDeepSeekKey(providerKey);};
-Deno.serve(createAdminHandler({rpc,sendCode,receipt,checkAIKey}));
+Deno.serve(createAdminHandler({rpc,sendCode,receipt,checkAIKey,catalog}));

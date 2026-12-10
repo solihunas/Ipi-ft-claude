@@ -478,6 +478,7 @@ body{background:#0e0920;color:#1e293b;font-family:'Segoe UI',system-ui,sans-seri
   <img src="qris-code.webp" alt="QRIS IPI Digital" decoding="async" onerror="this.onerror=null;this.src='qris-code.png'">
 </div>
 
+<script src="test-mode.js?v=ops1"></script>
 <script src="i18n.js"></script>
 <script src="payment-config.js"></script>
 <script>
@@ -864,8 +865,9 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   const amt=currentAmount();
   const name=en&&product.name_en?product.name_en:product.name;
 
+  const orderStorageKey='ipi_order_id_'+pid+(window.IPITestMode?.active()?':uji:'+(window.IPITestMode.read()?.id||'session'):'');
   const order={
-    pid,name,img:product.img,orderId:(sessionStorage.getItem('ipi_order_id_'+pid)||(()=>{const id=crypto.randomUUID();sessionStorage.setItem('ipi_order_id_'+pid,id);return id;})()),
+    pid,name,img:product.img,orderId:(sessionStorage.getItem(orderStorageKey)||(()=>{const id=crypto.randomUUID();sessionStorage.setItem(orderStorageKey,id);return id;})()),
     currency: useCrypto()?'USDT':'IDR',
     finalPrice:amt.value, finalPriceDisplay:amt.display,
     basePrice:product.price, uniqueCode: useCrypto()?null:uniqueCode,
@@ -877,7 +879,7 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   };
 
     const form=new FormData();
-    form.append('order',JSON.stringify({orderId:order.orderId,pid,uniqueCode,nama,contact,whatsapp,pesan,method:selectedMethod.value}));
+    form.append('order',JSON.stringify({orderId:order.orderId,pid,uniqueCode,nama,contact,whatsapp,pesan,method:selectedMethod.value,...(window.IPITestMode?.token()?{test_token:window.IPITestMode.token()}:{})}));
     form.append('receipt',uploadedFile,uploadedFile.name);
     const response=await fetch(window.IPI_PAYMENT.endpoint,{
       method:'POST',headers:{Authorization:'Bearer '+window.IPI_PAYMENT.anonKey},
@@ -899,8 +901,8 @@ document.getElementById('payForm').addEventListener('submit',async function(e){
   }
 });
 </script>
-<script src="site.js?v=lite1" defer></script>
-<script src="assistant.js?v=polish1" defer></script>
+<script src="site.js?v=ops1" defer></script>
+<script src="assistant.js?v=ops1" defer></script>
 </body>
 </html>
 

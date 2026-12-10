@@ -2,14 +2,15 @@
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={pending:'◷ Menunggu pemeriksaan',paid:'✓ Pembayaran disetujui',rejected:'✕ Bukti ditolak',refunded:'↩ Sudah direfund'};
-const actions={approve:'Konfirmasi saja',reject:'Tolak bukti',reopen:'Periksa ulang',deliver:'Produk sudah dikirim',undo_delivery:'Batalkan tanda pengiriman',refund:'Catat refund penuh',classify:'Ubah klasifikasi data'};
+const actions={data_class:'Ubah klasifikasi Asli/Uji',telegram_confirm:'Konfirmasi lewat Telegram',email_accepted:'Email diterima Resend',email_failed:'Email gagal',email_unknown:'Hasil email belum pasti',approve:'Konfirmasi saja',reject:'Tolak bukti',reopen:'Periksa ulang',deliver:'Produk sudah dikirim',undo_delivery:'Batalkan tanda pengiriman',refund:'Catat refund penuh',classify:'Ubah klasifikasi data'};
 const money=(n,c='IDR')=>c==='IDR'?'Rp '+Number(n).toLocaleString('id-ID',{maximumFractionDigits:0}):Number(n).toLocaleString('id-ID',{maximumFractionDigits:2})+' USDT';
 const date=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB':'—';
 const savedSession=window.IPIAdminSession.create();
 let token=savedSession.read(),challenge=savedSession.getChallenge(),period='30',page=1,data=null,current=null,receiptUrl=null,loadId=0;
 const endpoint=window.IPI_PAYMENT.endpoint.replace(/\/ipi-payment$/,'/ipi-shop-admin');
+const opsAdmin=window.IPIAdminOps?window.IPIAdminOps.init({api,confirm:confirmChange,onChange:()=>load().catch(e=>message('notice',e.message))}):null;
 const mailAdmin=window.IPIAdminMail?window.IPIAdminMail.init({api}):null;
-const assistantAdmin=window.IPIAdminAI?window.IPIAdminAI.init({api}):null;
+const assistantAdmin=window.IPIAdminAI?window.IPIAdminAI.init({api,confirm:confirmChange,onDataChange:()=>opsAdmin?.load()}):null;
 function message(id,text){$(id).textContent=text;$(id).hidden=!text;}
 function sessionScreen(inside){$('login').hidden=inside;$('workspace').hidden=!inside;}
 async function api(action,fields={},binary=false){
@@ -68,11 +69,12 @@ function render(){
  }
  $('submitted').textContent=s.submitted;$('approved').textContent=s.approved+' pembayaran disetujui';
  $('pending').textContent=s.pending;$('undelivered').textContent=s.undelivered+' belum dikirim · semua waktu';
+ message('reviewNotice',s.review_orders?s.review_orders+' pesanan perlu ditinjau. Statistik utama hanya menghitung data Asli. Buka Data & Mode Uji untuk menandai.':'');
  $('testNotice').hidden=!$('includeTests').checked;
  $('updated').textContent='Diperbarui '+date(new Date().toISOString())+' · '+s.test_orders+' pesanan uji dalam periode ini';
  $('products').innerHTML=data.products.length?data.products.map(p=>'<div class="product-row"><div><strong>'+esc(p.product_name)+'</strong><span>'+Number(p.count)+' penjualan</span></div><strong class="amount">'+esc(money(p.amount,p.currency))+'</strong></div>').join(''):'<p class="empty">Belum ada penjualan terverifikasi.</p>';
  renderChart();
- $('orderList').innerHTML=data.orders.length?data.orders.map(o=>'<article class="order-row"><div><strong>'+esc(o.customer_name)+(o.is_test?' <span class="test-tag">[DATA UJI]</span>':'')+'</strong><small>'+esc(o.product_name)+'</small><small>'+esc(date(o.submitted_at))+' · #'+esc(o.order_id.slice(0,8))+'</small></div><div class="contact-cell"><strong>'+esc(o.contact)+'</strong><small>'+esc(o.method.name)+'</small></div><div class="status-cell"><strong>'+esc(money(o.expected_amount,o.currency))+'</strong><span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.payment_status==='paid'?'<small>'+(o.delivered_at?'✓ Produk sudah dikirim':'◷ Produk belum dikirim')+'</small>':'')+(o.notification_status!=='sent'?'<small>Telegram: '+esc(o.notification_status)+'</small>':'')+'</div><button class="order-button" data-order="'+esc(o.order_id)+'">Detail →</button></article>').join(''):'<p class="empty">Tidak ada pesanan sesuai filter. Pesanan baru akan tampil setelah bukti tersimpan.</p>';
+ $('orderList').innerHTML=data.orders.length?data.orders.map(o=>'<article class="order-row"><div><strong>'+esc(o.customer_name)+(o.is_test?' <span class="test-tag">[DATA UJI]</span>':o.data_class==='unreviewed'?' <span class="test-tag">[PERLU DITINJAU]</span>':'')+'</strong><small>'+esc(o.product_name)+'</small><small>'+esc(date(o.submitted_at))+' · #'+esc(o.order_id.slice(0,8))+'</small></div><div class="contact-cell"><strong>'+esc(o.contact)+'</strong><small>'+esc(o.method.name)+'</small></div><div class="status-cell"><strong>'+esc(money(o.expected_amount,o.currency))+'</strong><span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.payment_status==='paid'?'<small>'+(o.delivered_at?'✓ Produk sudah dikirim':'◷ Produk belum dikirim')+'</small>':'')+(o.notification_status!=='sent'?'<small>Telegram: '+esc(o.notification_status)+'</small>':'')+'</div><button class="order-button" data-order="'+esc(o.order_id)+'">Detail →</button></article>').join(''):'<p class="empty">Tidak ada pesanan sesuai filter. Pesanan baru akan tampil setelah bukti tersimpan.</p>';
  $('pageInfo').textContent='Halaman '+page+' · '+data.total+' pesanan';
  $('prev').disabled=page<=1;$('next').disabled=page*data.page_size>=data.total;
 }
@@ -80,14 +82,14 @@ async function load(){
  const id=++loadId;message('notice','');
  const result=await api('dashboard',{...range(),status:$('status').value,search:$('search').value.trim(),tests:$('includeTests').checked,page});
  if(id!==loadId||!token)return;data=result;sessionScreen(true);render();
- if(assistantAdmin)assistantAdmin.ensure();if(mailAdmin)mailAdmin.ensure();
+ if(assistantAdmin)assistantAdmin.ensure();if(mailAdmin)mailAdmin.ensure();if(opsAdmin)opsAdmin.ensure();
  try{const traffic=await api('analytics',range());if(id===loadId&&token){renderTraffic(traffic.analytics);message('trafficError','');}}catch(error){if(id===loadId&&token)message('trafficError',error.message);}
 }
 async function openOrder(id){
  message('detailError','');message('detailMailStatus','');const result=await api('order',{id});current=result.order;
  if(receiptUrl){URL.revokeObjectURL(receiptUrl);receiptUrl=null;}
  const o=current;const mail=result.email;const emailLabels={prepared:'Sedia dikirim',sending:'Sedang diproses',accepted:'Diterima Resend',failed:'Gagal',unknown:'Belum pasti'}; $('detailTitle').textContent=o.product_name;
- $('detailBody').innerHTML='<span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.is_test?' <span class="badge">DATA UJI</span>':'')+
+ $('detailBody').innerHTML='<span class="badge '+esc(o.payment_status)+'">'+esc(labels[o.payment_status])+'</span>'+(o.is_test?' <span class="badge">DATA UJI</span>':o.data_class==='unreviewed'?' <span class="badge">PERLU DITINJAU</span>':'')+
  '<dl class="detail-grid"><dt>ID pesanan</dt><dd>'+esc(o.order_id)+'</dd><dt>Pelanggan</dt><dd>'+esc(o.customer_name)+'</dd><dt>Kontak</dt><dd>'+esc(o.contact)+'</dd>'+(o.whatsapp?'<dt>WhatsApp (opsional)</dt><dd>'+esc(o.whatsapp)+'</dd>':'')+'<dt>Nominal tagihan</dt><dd>'+esc(money(o.expected_amount,o.currency))+'</dd><dt>Diterima</dt><dd>'+(o.received_amount?esc(money(o.received_amount,o.currency)):'Belum diverifikasi')+'</dd><dt>Metode</dt><dd>'+esc(o.method.name+' '+o.method.number+' · '+o.method.holder)+'</dd><dt>Bukti masuk</dt><dd>'+esc(date(o.submitted_at))+'</dd><dt>Disetujui</dt><dd>'+esc(date(o.verified_at))+'</dd><dt>Produk dikirim</dt><dd>'+esc(date(o.delivered_at))+'</dd><dt>Refund dicatat</dt><dd>'+esc(date(o.refunded_at))+'</dd><dt>Notifikasi Telegram</dt><dd>'+esc(o.notification_status)+'</dd></dl>'+
  (o.note?'<p class="detail-note">'+esc(o.note)+'</p>':'')+
  '<div class="mail-order-status"><strong>Pengiriman email: '+esc(mail?emailLabels[mail.state]||mail.state:'Belum dikirim')+'</strong>'+(mail?'<p class="muted">'+esc(mail.recipient)+' · '+esc(mail.message||'')+'</p>':'<p class="muted">Konfirmasi saja tetap tersedia untuk pengiriman manual.</p>')+'</div>'+
@@ -97,7 +99,7 @@ async function openOrder(id){
  (o.payment_status==='rejected'?'<button data-change="reopen">Periksa ulang</button>':'')+
  (o.payment_status==='paid'?'<button class="primary" data-change="'+(o.delivered_at?'undo_delivery':'deliver')+'">'+(o.delivered_at?'Batalkan tanda pengiriman':'✓ Produk sudah dikirim')+'</button><button data-change="refund">Catat refund penuh</button>':'')+
  (o.payment_status==='paid'&&mail?.state!=='accepted'&&(!o.delivered_at||mail)?'<button data-mail-send="send">✉ '+(mail?'Coba ulang email':'Kirim email produk')+'</button>':'')+
- '<button data-change="classify">'+(o.is_test?'Ubah menjadi data nyata':'Tandai sebagai data uji')+'</button></div>'+
+ '<a href="#ops-data" id="reviewDataLink">Tinjau Asli / Uji / Belum diketahui →</a></div>'+
  '<p class="fine">Persetujuan dilakukan setelah memeriksa dana masuk. Konfirmasi saja dan tanda pengiriman manual tidak mengirim email. Konfirmasi & kirim email memakai teks produk yang disimpan. Refund hanya dicatat, tidak mentransfer uang.</p>'+
  '<div class="audit"><h2>Riwayat perubahan</h2>'+(result.audit.length?result.audit.map(a=>'<p>'+esc(date(a.at))+' · '+esc(actions[a.action]||a.action)+'</p>').join(''):'<p>Belum ada perubahan oleh admin.</p>')+'</div>';
  if(!$('detail').open)$('detail').showModal();
@@ -117,7 +119,7 @@ $('codeForm').addEventListener('submit',e=>{e.preventDefault();runButton(e.submi
  if(remember&&!remembered)message('notice','Login berhasil, tetapi aplikasi memblokir penyimpanan permanen. Aktifkan DOM Storage/localStorage dan jangan hapus data WebView saat aplikasi ditutup agar login tetap tersimpan.');
 },'loginError');});
 $('logout').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await api('logout');token='';savedSession.clear();challenge='';$('codeForm').hidden=true;data=null;current=null;loadId++;sessionScreen(false);}));
-$('refresh').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await load();if(location.hash==='#mail-delivery')await mailAdmin?.load();else if(location.hash==='#ai-chat-history')await assistantAdmin?.loadHistory();else if(location.hash.startsWith('#ai-'))await assistantAdmin?.load();}));
+$('refresh').addEventListener('click',e=>runButton(e.currentTarget,async()=>{await load();if(location.hash==='#ops-data')await opsAdmin?.load();else if(location.hash==='#mail-delivery')await mailAdmin?.load();else if(location.hash==='#ai-chat-history')await assistantAdmin?.loadHistory();else if(location.hash.startsWith('#ai-'))await assistantAdmin?.load();}));
 document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;page=1;document.querySelectorAll('[data-period]').forEach(x=>x.classList.toggle('selected',x===b));load().catch(e=>message('notice',e.message));}));
 $('filters').addEventListener('submit',e=>{e.preventDefault();page=1;runButton(e.submitter,load);});
 $('includeTests').addEventListener('change',()=>{page=1;load().catch(e=>message('notice',e.message));});
@@ -128,7 +130,8 @@ $('orderList').addEventListener('click',e=>{const b=e.target.closest('[data-orde
 $('closeDetail').addEventListener('click',()=>$('detail').close());
 $('detail').addEventListener('close',()=>{if(receiptUrl){URL.revokeObjectURL(receiptUrl);receiptUrl=null;}});
 $('detailBody').addEventListener('click',async e=>{
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button,#reviewDataLink');if(!b)return;
+ if(b.id==='reviewDataLink'){$('detail').close();window.IPIAdminRooms.open('ops-data');opsAdmin?.load();return;}
  if(b.dataset.mailSend){
  const o=current,approve=b.dataset.mailSend==='approve',amount=approve?Number($('receivedAmount').value):null;
  if(approve&&(!Number.isFinite(amount)||amount<=0))return message('detailError','Masukkan nominal yang benar-benar diterima.');
@@ -150,7 +153,7 @@ $('detailBody').addEventListener('click',async e=>{
 $('export').addEventListener('click',()=>{
  if(!data)return;
  const cell=value=>{let v=String(value??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
- const rows=[['ID','Waktu masuk WIB','Produk','Nama','Email / kontak lama','WhatsApp opsional','Mata uang','Tagihan','Diterima','Status','Produk dikirim','Data uji'],...data.orders.map(o=>[o.order_id,date(o.submitted_at),o.product_name,o.customer_name,o.contact,o.whatsapp||'',o.currency,o.expected_amount,o.received_amount,o.payment_status,date(o.delivered_at),o.is_test?'Ya':'Tidak'])];
+ const rows=[['Klasifikasi','ID','Waktu masuk WIB','Produk','Nama','Email / kontak lama','WhatsApp opsional','Mata uang','Tagihan','Diterima','Status','Produk dikirim','Data uji'],...data.orders.map(o=>[o.data_class||'unreviewed',o.order_id,date(o.submitted_at),o.product_name,o.customer_name,o.contact,o.whatsapp||'',o.currency,o.expected_amount,o.received_amount,o.payment_status,date(o.delivered_at),o.is_test?'Ya':'Tidak'])];
  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='IPI-Pesanan-halaman-'+page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });

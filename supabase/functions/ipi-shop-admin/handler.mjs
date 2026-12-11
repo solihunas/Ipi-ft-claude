@@ -1,4 +1,3 @@
-import{operationsAdmin}from'./ops-admin.mjs';
 import {emailAdmin} from './email-admin.mjs';
 import {assistantAdmin} from './ai-admin.mjs';
 
@@ -33,7 +32,6 @@ export function createAdminHandler({rpc,sendCode,receipt,checkAIKey,catalog={},s
  const token=req.headers.get('x-admin-session')||'';
  if(!/^[a-f0-9]{64}$/.test(token)||!await rpc('ipi_shop_admin_session',{p_hash:await sha(token)}))return reply(401,{ok:false,message:'Sesi berakhir. Silakan masuk kembali.'});
  if(b.action==='logout'){await rpc('ipi_shop_admin_logout',{p_hash:await sha(token)});return reply(200,{ok:true});}
- if(typeof b.action==='string'&&b.action.startsWith('ops_')){const r=await operationsAdmin(b,rpc,await sha(token),sha,random);return reply(r.status,r.body);}
  if(typeof b.action==='string'&&b.action.startsWith('ai_')){const result=await assistantAdmin(b,rpc,checkAIKey);return reply(result.status,result.body);}
  if(typeof b.action==='string'&&b.action.startsWith('mail_')){const result=await emailAdmin(b,rpc,catalog,sendEmail);return reply(result.status,result.body);}
  if(b.action==='analytics'){

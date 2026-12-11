@@ -5,7 +5,7 @@ const catalog=JSON.parse(readFileSync(new URL('../supabase/functions/ipi-assista
 const entry={question:'Apa itu EA dan VPS?',keywords:'ea;vps;pc harus menyala',answer:'MT5 perlu berjalan. VPS membantu menjalankannya.',kind:'guide'};
 function harness({enabled=true,key='sk-provider-secret',entries=[entry],state='reserved',budget=true,fail=false,model,history=[]}={}){
  const calls=[],models=[];const context={settings:{enabled,doctrine:'Jawab singkat'},key,entries,history};
- const rpc=async(name,args)=>{calls.push({name,args});if(name==='ipi_ops_ai_reserve')return {state,answer:'Cached safe answer',source:'faq'};if(name==='ipi_ai_context')return context;if(name==='ipi_ai_begin_model')return budget;};
+ const rpc=async(name,args)=>{calls.push({name,args});if(name==='ipi_ai_reserve')return {state,answer:'Cached safe answer',source:'faq'};if(name==='ipi_ai_context')return context;if(name==='ipi_ai_begin_model')return budget;};
  const complete=async(secret,body)=>{models.push({secret,body});if(fail)throw Error('Provider secret error');return model||{choices:[{message:{content:'Gunakan VPS untuk menjalankan MT5.'}}],usage:{prompt_tokens:100,completion_tokens:40}};};
  return{calls,models,handler:createAssistantHandler({rpc,hash:async s=>'hashed:'+s,complete,catalog,publicKey:'public'})};
 }
@@ -29,7 +29,7 @@ test('explicit prompt extraction is rejected without a provider call',async()=>{
 test('AI sees only selected public knowledge, bounded server history, and no secret or client-supplied roles',async()=>{
  const h=harness(),r=await h.handler(req(body('Apakah VPS bisa membantu menjalankan MT5?'))),b=await r.json();assert.equal(b.source,'ai');assert.equal(h.models.length,1);
  const {secret,body:call}=h.models[0];assert.equal(secret,'sk-provider-secret');assert.equal(call.model,'deepseek-flash');assert.equal(call.thinking.type,'disabled');assert.equal(call.max_tokens,600);assert.equal(call.response_format,undefined);assert.equal(call.tools,undefined);assert.ok(!JSON.stringify(call).includes(secret));
- assert.equal(h.calls.find(x=>x.name==='ipi_ai_finish').args.p_input,100);assert.ok(h.calls.find(x=>x.name==='ipi_ops_ai_reserve').args.p_ip.startsWith('hashed:'));
+ assert.equal(h.calls.find(x=>x.name==='ipi_ai_finish').args.p_input,100);assert.ok(h.calls.find(x=>x.name==='ipi_ai_reserve').args.p_ip.startsWith('hashed:'));
 });
 test('duplicate or rate-limited requests never invoke DeepSeek',async()=>{
  for(const state of ['cached','limited','busy','conflict']){const h=harness({state}),r=await h.handler(req(body('VPS MT5?')));assert.equal(r.status,state==='cached'?200:state==='limited'?429:409);assert.equal(h.models.length,0);}
@@ -62,13 +62,13 @@ test('assistant assets parse, use safe text rendering and the canonical payment 
  test('database transport accepts void RPC responses and keeps upstream errors generic',async()=>{
  const {createRpcClient}=await import('../supabase/functions/ipi-assistant/transport.mjs');
  const empty=createRpcClient('https://example.test','secret',async()=>new Response(null,{status:204}));assert.equal(await empty('ipi_ai_finish',{}),null);
- const json=createRpcClient('https://example.test','secret',async()=>new Response('{\"state\":\"reserved\"}'));assert.equal((await json('ipi_ops_ai_reserve',{})).state,'reserved');
+ const json=createRpcClient('https://example.test','secret',async()=>new Response('{\"state\":\"reserved\"}'));assert.equal((await json('ipi_ai_reserve',{})).state,'reserved');
  const failed=createRpcClient('https://example.test','secret',async()=>new Response('sensitive upstream detail',{status:500}));await assert.rejects(()=>failed('x',{}),{message:'Database unavailable'});
  });
 
 test('stable gateway client address is used instead of the changing internal proxy hop',async()=>{
  const h=harness(),r=new Request('https://example.test',{method:'POST',headers:{origin:'https://ipi-digital.com','cf-connecting-ip':'203.0.113.5','x-forwarded-for':'203.0.113.5, 10.0.2.9'},body:JSON.stringify(body('Apa itu EA dan VPS?'))});
- assert.equal((await h.handler(r)).status,200);assert.equal(h.calls.find(x=>x.name==='ipi_ops_ai_reserve').args.p_ip,'hashed:ip:203.0.113.5');
+ assert.equal((await h.handler(r)).status,200);assert.equal(h.calls.find(x=>x.name==='ipi_ai_reserve').args.p_ip,'hashed:ip:203.0.113.5');
 });
 
 test('EA price questions with harganya return only the two MT5 variants',()=>{
@@ -96,5 +96,3 @@ test('context includes public data and up to four server turns without trusting 
  const history=Array.from({length:6},(_,i)=>({question:'Q'+i,answer:'A'+i}));const h=harness({history});await h.handler(req(body('saran belajar trading?')));const m=h.models[0].body.messages;assert.equal(m.filter(x=>x.role==='user').length,5);assert.equal(m[1].content,'Q2');assert.equal(m.at(-1).content,'saran belajar trading?');
  const entries=Array.from({length:100},(_,i)=>({...entry,id:String(i),question:'Info '+i,answer:'x'.repeat(2500)}));const selected=contextKnowledge('Info',entries);assert.ok(selected.reduce((n,e)=>n+e.question.length+e.answer.length,0)<=10000);
 });
-
-test('invalid test capability cannot silently create a production AI request',async()=>{const h=harness();const r=await h.handler(req({...body('Halo produk IPI'),test_token:'invalid'}));assert.equal(r.status,403);assert.equal(h.calls.length,0);});

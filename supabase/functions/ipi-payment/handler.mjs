@@ -1,4 +1,3 @@
-import{testContext}from'./ops-mode.mjs';
 const ORIGINS = new Set(['https://www.ipi-digital.com','https://ipi-digital.com','https://solihunas.github.io']);
 export const METHODS = {
   "dana": {
@@ -85,14 +84,12 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    const email=o.contact.trim(),whatsapp=o.whatsapp===undefined?'':o.whatsapp;
    if(!/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(email))return reply(400,{ok:false,message:'Email pembeli wajib diisi dengan alamat email yang valid. Nomor WhatsApp hanya boleh di kolom WhatsApp opsional.'});
    if(!validText(whatsapp,0,25)||(whatsapp.trim()!==''&&(!/^\+?[0-9 ()-]{8,25}$/.test(whatsapp.trim())||whatsapp.replace(/\D/g,'').length<8||whatsapp.replace(/\D/g,'').length>15)))return reply(400,{ok:false,message:'Nomor WhatsApp tidak valid. Isi 8–15 digit atau kosongkan kolom opsional ini.'});
-   let test;try{test=await testContext(o.test_token,rpc);}catch{return reply(403,{ok:false,message:'Mode Uji tidak valid atau sudah berakhir. Perbarui dari admin, atau keluar Mode Uji sebelum melanjutkan.'});}
    const file=form.get('receipt');if(!(file instanceof Blob)||file.size===0||file.size>MAX_FILE)throw new Error('invalid');
    const bytes=new Uint8Array(await file.arrayBuffer());const type=imageType(bytes);
    if(!type||file.type!==type)throw new Error('invalid');
    // Prices, product names, destination and chat ID never come from the caller.
    const normalized={orderId:o.orderId,pid:String(o.pid),uniqueCode:o.uniqueCode,nama:o.nama.trim(),contact:o.contact.trim(),pesan:o.pesan.trim(),method:o.method};
    if(whatsapp.trim())normalized.whatsapp=whatsapp.trim();
-   if(test)normalized.test_session=test.id;
    const fingerprint=await hash(JSON.stringify(normalized)+await hash(bytes));
    const config=await rpc('ipi_shop_config',{});
    const token=config?.ipi_shop_telegram_token,chat=config?.ipi_shop_telegram_chat;
@@ -105,7 +102,7 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
    if(state!=='reserved')return reply(409,{ok:false,message:state==='conflict'?'Rincian pesanan berubah. Hubungi admin untuk memastikan bukti sebelumnya.':'Bukti sedang diproses atau statusnya belum pasti. Hubungi admin sebelum mengirim ulang.'});
    reserved=true;
    const caption=[
-    test?'🧪 [UJI INTERNAL] PESANAN — IPI Digital':'🛒 PESANAN BARU — IPI Digital','🧾 ID: '+orderId,
+    '🛒 PESANAN BARU — IPI Digital','🧾 ID: '+orderId,
     '📦 Produk: '+product.name,'👤 Nama: '+normalized.nama,'📧 Email: '+normalized.contact,
     normalized.whatsapp?'📱 WhatsApp (opsional): '+normalized.whatsapp:'',
     '💳 Metode: '+method.name+' — '+method.number+' (a.n. '+method.holder+')',
@@ -126,7 +123,7 @@ export function createHandler({catalog,rpc,telegram,storeReceipt}) {
     customer_name:normalized.nama,contact:normalized.contact,whatsapp:normalized.whatsapp||'',note:normalized.pesan,
     method:{...method,id:o.method},currency:method.type==='crypto'?'USDT':'IDR',
     expected_amount:method.type==='crypto'?Math.round(product.price/12000):product.price+o.uniqueCode,
-    receipt_path:receiptPath,is_test:Boolean(test),data_class:test?'test':'real',test_recipient:test?.recipient||''
+    receipt_path:receiptPath,is_test:/^(UJI|TEST)\b/i.test(normalized.nama)
    }});
    orderSaved=true;
    attempted=true;

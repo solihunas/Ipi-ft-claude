@@ -1,3 +1,5 @@
+// Retired test mode: clear its browser flag; normal admin login is unchanged.
+try { localStorage.removeItem('ipi_test_mode_v1'); } catch {}
 /* IPI Lite: one floating link + small first-party analytics, no external tracker. */
 (()=>{'use strict';
 const groups={challenge:{url:'https://t.me/+HR5R4Z1QCDc5Mzc1',name:'Challenge & Prompt Gratis'},signaler:{url:'https://t.me/aitradesignaler',name:'Free AI Signaler'}};
@@ -8,7 +10,7 @@ document.body.appendChild(button);language();document.addEventListener('ipi-lang
 let visitor,session,source='direct';
 const random=()=>crypto.randomUUID();
 try{
- if(window.IPITestMode?.active()||sessionStorage.getItem('ipi_shop_admin_token')||localStorage.getItem('ipi_shop_admin_remembered_v1')||new URLSearchParams(location.search).get('analytics')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
+ if(sessionStorage.getItem('ipi_shop_admin_token')||localStorage.getItem('ipi_shop_admin_remembered_v1')||new URLSearchParams(location.search).get('analytics')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
  const now=Date.now();let saved;try{saved=JSON.parse(localStorage.getItem('ipi_visitor_v1')||'null');}catch{}
  if(!saved||!saved.id||now-saved.at>30*86400000){saved={id:random(),at:now};localStorage.setItem('ipi_visitor_v1',JSON.stringify(saved));}
  visitor=saved.id;session=sessionStorage.getItem('ipi_visit_session');if(!session){session=random();sessionStorage.setItem('ipi_visit_session',session);try{const host=new URL(document.referrer).hostname;if(!['ipi-digital.com','www.ipi-digital.com'].includes(host))source=host;}catch{}sessionStorage.setItem('ipi_visit_source',source);}else source=sessionStorage.getItem('ipi_visit_source')||'direct';
@@ -19,12 +21,11 @@ if(!/^(home|success|product-[1-6]|checkout-([1-6]|4a|4b))$/.test(page))return;
 const endpoint='https://tcvxskpcyrxwqsadorgo.supabase.co/functions/v1/ipi-site-events',key='sb_publishable_KAH1Zh4VQx-XwmMQ3Ev_SA_HUW8ZWgA';
 let pending=[],sending=false,timer=null;const clickTimes=new Map(),viewed=new Set();
 function queue(kind,group='',placement=''){
- if(window.IPITestMode?.active())return;
  pending.push({id:random(),kind,page,group,placement});if(pending.length>30)pending.shift();
  if(!timer)timer=setTimeout(()=>{timer=null;flush();},700);
 }
 async function flush(){
- if(window.IPITestMode?.active()){pending=[];return;}if(sending||!pending.length)return;sending=true;const batch=pending.splice(0,10);
+ if(sending||!pending.length)return;sending=true;const batch=pending.splice(0,10);
  try{await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({key,visitor,session,source,events:batch}),keepalive:true,signal:AbortSignal.timeout(12000)});}catch{/* Analytics never blocks a link or checkout. */}
  finally{sending=false;if(pending.length&&!timer)timer=setTimeout(()=>{timer=null;flush();},700);}
 }

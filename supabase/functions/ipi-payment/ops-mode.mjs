@@ -1,2 +1,0 @@
-export const tokenHash=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(x=>x.toString(16).padStart(2,'0')).join('');
-export async function testContext(token,rpc){if(token===undefined||token==='')return null;if(typeof token!=='string'||! /^[a-f0-9]{64}$/.test(token))throw Error('invalid_test_mode');const context=await rpc('ipi_ops_test_context',{p_hash:await tokenHash(token)});if(!context?.id)throw Error('invalid_test_mode');return context;}

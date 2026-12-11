@@ -1,4 +1,3 @@
-import{testContext}from'./ops-mode.mjs';
 const allowedOrigins=new Set(['https://ipi-digital.com','https://www.ipi-digital.com','https://solihunas.github.io']);
 const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(s);
 export const normalize=s=>s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
@@ -59,12 +58,11 @@ export function createAssistantHandler({rpc,hash,complete,catalog,publicKey}){
  while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>4096){await reader.cancel();return reply(413,{ok:false,message:'Pesan terlalu panjang.'});}parts.push(value);}
  let b;try{b=JSON.parse(await new Blob(parts).text());}catch{return reply(400,{ok:false,message:'Data tidak valid.'});}
  if(!b||typeof b!=='object'||Array.isArray(b)||b.key!==publicKey)return reply(401,{ok:false,message:'Permintaan tidak valid.'});
- if(Object.keys(b).some(k=>!['key','id','session','message','website','test_token'].includes(k))||b.website||!uuid(b.id)||!uuid(b.session)||typeof b.message!=='string'||b.message.trim().length<2||b.message.length>800)return reply(400,{ok:false,message:'Gunakan teks 2–800 karakter, tanpa gambar atau berkas.'});
+ if(Object.keys(b).some(k=>!['key','id','session','message','website'].includes(k))||b.website||!uuid(b.id)||!uuid(b.session)||typeof b.message!=='string'||b.message.trim().length<2||b.message.length>800)return reply(400,{ok:false,message:'Gunakan teks 2–800 karakter, tanpa gambar atau berkas.'});
  const question=b.message.trim();
  if(/\b(?:otp|pin|password|kata\s*sandi|kode(?:\s*(?:login|masuk|verifikasi))?)\s*[:=]?\s*\d{4,8}\b|\b\d{8,12}:[A-Za-z0-9_-]{30,}|(?:rekening|kartu)\s*[:=]?\s*[\d -]{8,20}|sk-[A-Za-z0-9_-]{16,}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?62|08)[\d\s-]{8,}/i.test(question))return reply(400,{ok:false,message:'Jangan kirim API key, kontak, kode login, atau data pribadi. Untuk bantuan transaksi, hubungi admin.'});
- let test;try{test=await testContext(b.test_token,rpc);}catch{return reply(403,{ok:false,message:'Mode Uji berakhir atau tidak valid. Mulai lagi dari admin, atau keluar Mode Uji.'});}
- const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||(req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim();const ipHash=await hash('ip:'+ip),sessionHash=await hash('session:'+b.session+':'+ipHash+(test?':test:'+test.id:''));
- const reserved=await rpc('ipi_ops_ai_reserve',{p_id:b.id,p_session:sessionHash,p_ip:ipHash,p_question:question,p_class:test?'test':'real'});
+ const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||(req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim();const ipHash=await hash('ip:'+ip),sessionHash=await hash('session:'+b.session+':'+ipHash);
+ const reserved=await rpc('ipi_ai_reserve',{p_id:b.id,p_session:sessionHash,p_ip:ipHash,p_question:question});
  if(reserved.state==='cached')return reply(200,{ok:true,answer:reserved.answer,source:reserved.source});
  if(reserved.state!=='reserved')return reply(reserved.state==='limited'?429:409,{ok:false,code:reserved.state,message:reserved.state==='limited'?'Batas bantuan sementara tercapai. Coba lagi nanti atau hubungi admin.':'Pesan sedang diproses atau ID sudah digunakan. Coba lagi sebentar.'});
  requestId=b.id;

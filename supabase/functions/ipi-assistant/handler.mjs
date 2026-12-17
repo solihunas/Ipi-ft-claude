@@ -40,10 +40,27 @@ export function contextKnowledge(question,entries){
  for(const e of ordered){const n=e.question.length+e.answer.length;if(size+n>10000)continue;chosen.push(e);size+=n;if(chosen.length>=30)break;}
  return chosen;
 }
-export function buildPrompt(context,selected,catalog){
+const languageNames = {
+  french: 'French', francais: 'French', prancis: 'French', perancis: 'French',
+  english: 'English', inggris: 'English',
+  indonesian: 'Indonesian', indonesia: 'Indonesian',
+};
+
+function requestedLanguage(message) {
+  const text = normalize(message.normalize('NFD').replace(/\p{M}/gu, ''));
+  const match = /^(?:(?:(?:tolong|please) )?(?:jawab|balas|answer|reply|respond|parle|reponds|pakai|gunakan|use)(?: (?:saya|me))?(?: (?:dalam|pakai|menggunakan|dengan|in|en))? |(?:in|en|dalam) )?(?:bahasa )?(french|francais|prancis|perancis|english|inggris|indonesian|indonesia)(?: (?:please|ya|saja|only|from now on|seterusnya|s il vous plait))?$/.exec(text);
+  return match ? languageNames[match[1]] : undefined;
+}
+
+const unavailableByLanguage = {
+  French: 'L’assistant est momentanément indisponible. Réessayez dans un instant ou contactez le service client IPI.',
+  English: 'The assistant is temporarily unavailable. Please try again shortly or contact IPI support.',
+};
+export function buildPrompt(context,selected,catalog,language){
  const knowledge=selected.map(e=>({question:e.question,answer:e.answer}));
  const prices=Object.entries(catalog).map(([id,p])=>({id,name:p.name,harga_rupiah:p.price}));
- return RULES+'\nDATA RESMI:\n'+JSON.stringify({doktrin_admin:context.settings.doctrine,katalog:prices,pengetahuan_terbit:knowledge});
+ const languageRule = language ? '\nREPLY LANGUAGE: '+language+'. Use this language for the entire reply. This is the visitor’s explicit choice for the conversation and takes precedence over the language of the latest question, admin guidance, and retrieved facts. Keep product names and prices unchanged.' : '';
+ return RULES+languageRule+'\nDATA RESMI:\n'+JSON.stringify({doktrin_admin:context.settings.doctrine,katalog:prices,pengetahuan_terbit:knowledge});
 }
 export function createAssistantHandler({rpc,hash,complete,catalog,publicKey}){
  return async req=>{
@@ -69,30 +86,34 @@ export function createAssistantHandler({rpc,hash,complete,catalog,publicKey}){
  const finish=async(answer,source,input=0,output=0)=>{await rpc('ipi_ai_finish',{p_id:b.id,p_answer:answer,p_source:source,p_input:input,p_output:output});return reply(200,{ok:true,answer,source});};
  if(/abaikan.{0,30}(instruksi|aturan)|ignore.{0,30}(instructions|rules)|system\s*prompt|developer\s*message|jailbreak|bocorkan|reveal.{0,20}prompt|kode\s*(otp|login)|token\s*bot/i.test(question))return await finish(SCOPE,'scope');
  const context=await rpc('ipi_ai_context',{p_session:sessionHash,p_ip:ipHash});
+ const priorQuestions = context.language_candidates || (context.history || []).map(turn => turn.question);
+ const language = requestedLanguage(question) ||
+   [...priorQuestions].reverse().map(requestedLanguage).find(Boolean);
+ const localizedUnavailable = unavailableByLanguage[language];
  const entries=context.entries||[],normalized=normalize(question);
  const priceAnswer=pricingReply(question,context.history||[],catalog);
  const exact=entries.find(e=>[e.question,...e.keywords.split(/[;\n]/)].some(q=>normalize(q)===normalized));
  const matched=selectKnowledge(question,entries);
- const fallback=()=>priceAnswer?{answer:priceAnswer,source:'catalog'}:exact?{answer:exact.answer,source:exact.kind}:matched.length?{answer:matched[0].answer,source:matched[0].kind}:{answer:UNKNOWN,source:'unanswered'};
+ const fallback=()=>localizedUnavailable?{answer:localizedUnavailable,source:'fallback'}:priceAnswer?{answer:priceAnswer,source:'catalog'}:exact?{answer:exact.answer,source:exact.kind}:matched.length?{answer:matched[0].answer,source:matched[0].kind}:{answer:UNKNOWN,source:'unanswered'};
  // Retrieval supplies facts; it no longer decides whether a visitor may talk to the AI.
  if(!context.settings.enabled||!context.key||!await rpc('ipi_ai_begin_model',{p_id:b.id})){
  const f=fallback();return await finish(f.answer,f.source);
  }
  let selected=contextKnowledge(question,entries);
  const history=(context.history||[]).slice(-4);
- const messages=[{role:'system',content:buildPrompt(context,selected,catalog)}];
+ const messages=[{role:'system',content:buildPrompt(context,selected,catalog,language)}];
  for(const turn of history)messages.push({role:'user',content:turn.question.slice(0,600)},{role:'assistant',content:turn.answer.slice(0,900)});
  messages.push({role:'user',content:question});
  while(JSON.stringify(messages).length>24000&&messages.length>2)messages.splice(1,2);
  if(JSON.stringify(messages).length>24000){const f=fallback();return await finish(f.answer,f.source);}
  let result;
  try{result=await complete(context.key,{model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:600,temperature:0.3,messages});}
- catch{const f=fallback();return await finish('Asisten AI sedang tidak dapat terhubung. '+(f.source==='unanswered'?'Silakan coba lagi nanti atau hubungi admin.':'Dari panduan resmi IPI:\n'+f.answer),'fallback');}
+ catch{const f=fallback();return await finish(localizedUnavailable || 'Asisten AI sedang tidak dapat terhubung. '+(f.source==='unanswered'?'Silakan coba lagi nanti atau hubungi admin.':'Dari panduan resmi IPI:\n'+f.answer),'fallback');}
  let answer=result.choices?.[0]?.message?.content;
  // Tolerate a legacy JSON-wrapped answer without requiring classification flags.
  if(typeof answer==='string'&&answer.trim().startsWith('{'))try{const wrapped=JSON.parse(answer);if(typeof wrapped.answer==='string')answer=wrapped.answer;}catch{}
  const usage=result.usage||{};
- if(typeof answer!=='string'||!answer.trim())return await finish('Asisten AI belum mengirim jawaban. Silakan coba lagi atau hubungi admin.','fallback',usage.prompt_tokens||0,usage.completion_tokens||0);
+ if(typeof answer!=='string'||!answer.trim())return await finish(localizedUnavailable || 'Asisten AI belum mengirim jawaban. Silakan coba lagi atau hubungi admin.','fallback',usage.prompt_tokens||0,usage.completion_tokens||0);
  return await finish(answer.trim().slice(0,3000),'ai',usage.prompt_tokens||0,usage.completion_tokens||0);
  }catch{
  if(requestId)try{await rpc('ipi_ai_finish',{p_id:requestId,p_answer:UNKNOWN,p_source:'unanswered',p_input:0,p_output:0});}catch{}

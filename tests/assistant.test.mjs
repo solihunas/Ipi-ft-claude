@@ -96,3 +96,36 @@ test('context includes public data and up to four server turns without trusting 
  const history=Array.from({length:6},(_,i)=>({question:'Q'+i,answer:'A'+i}));const h=harness({history});await h.handler(req(body('saran belajar trading?')));const m=h.models[0].body.messages;assert.equal(m.filter(x=>x.role==='user').length,5);assert.equal(m[1].content,'Q2');assert.equal(m.at(-1).content,'saran belajar trading?');
  const entries=Array.from({length:100},(_,i)=>({...entry,id:String(i),question:'Info '+i,answer:'x'.repeat(2500)}));const selected=contextKnowledge('Info',entries);assert.ok(selected.reduce((n,e)=>n+e.question.length+e.answer.length,0)<=10000);
 });
+
+test('a French preference persists beyond model history and a later choice overrides it', async () => {
+ // The stored preference is older than all four turns sent to the model.
+ const check=async (questions,message,language)=>{
+  const models=[];
+  const handler=createAssistantHandler({
+   rpc:async name=>{
+    if(name==='ipi_ai_reserve')return {state:'reserved'};
+    if(name==='ipi_ai_context')return {key:'test',settings:{enabled:true},entries:[],history:[],language_candidates:questions};
+    if(name==='ipi_ai_begin_model')return true;
+   },
+   hash:async value=>value,
+   complete:async (_,payload)=>{models.push(payload);return {choices:[{message:{content:'OK'}}]};},
+   catalog,publicKey:'public',
+  });
+  assert.equal((await handler(req(body(message)))).status,200);
+  const prompt=models[0].messages[0].content;
+  if(language)assert.match(prompt,new RegExp('REPLY LANGUAGE: '+language));
+  else assert.doesNotMatch(prompt,/REPLY LANGUAGE:/);
+ };
+ await check(['French','Apakah panduan tersedia dalam French?'],'Promp wai NEUROBRO RP50000','French');
+ await check(['French'],'Tolong jawab pakai bahasa Indonesia','Indonesian');
+ await check(['Français','Answer in English'],'Terima kasih','English');
+ await check([],'Apakah panduan tersedia dalam French?',null);
+});
+
+test('a French request gets a French fallback when DeepSeek is unavailable', async () => {
+ const h=harness({fail:true});
+ const r=await h.handler(req(body('French')));
+ const result=await r.json();
+ assert.equal(result.source,'fallback');
+ assert.match(result.answer,/Réessayez/);
+});
